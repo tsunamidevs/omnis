@@ -125,3 +125,7 @@ python -m pytest backend/tests -q
 All bundled data is fictional. Mock and illustrative values are labelled in the
 UI, recorded runs are labelled as replayed saved responses, and live inference
 is disabled.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

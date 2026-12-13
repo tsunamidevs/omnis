@@ -12,8 +12,11 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. No backend and no credentials are required: the
-UI starts from bundled synthetic fixtures.
+Open <http://localhost:3000>. No backend and no credentials are required.
+Recorded mode is the default when the committed demo bundle is present: the
+dashboard reads `fixtures/recorded/bundle.json` through its own
+`/api/recorded` route. Mock mode keeps the small Ridgepoint fixture for UI
+work, and live mode stays off.
 
 ## Checks
 
@@ -35,9 +38,10 @@ Every call falls back to the bundled fixture, so the dashboard works offline.
 source). The richer demo bundle under `frontend/mock/` remains in use because it
 also supplies the workspace, timeline, dependency paths and benchmark
 presentation data that the shared examples do not. `src/lib/contract.test.ts`
-checks type compatibility whenever the shared files are present. The benchmark
-view still uses its own presentation fixture; the backend `BenchmarkReport`
-shape (`runs`, `scores`) is not mapped yet.
+checks type compatibility whenever the shared files are present. In recorded
+mode the benchmark view maps the backend `BenchmarkReport` shape (`runs`,
+`scores`) from the saved reports in the demo bundle; mock mode keeps its
+presentation fixture.
 
 The frontend never calls a model API. Live inference is disabled in the UI.
 

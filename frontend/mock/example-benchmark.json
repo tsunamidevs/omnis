@@ -1,0 +1,214 @@
+{
+  "reportId": "bench-mock-01",
+  "createdAt": "2026-12-11T04:00:00Z",
+  "modelId": "subq-savant-1.4",
+  "origin": "fixture",
+  "modes": [
+    {
+      "id": "full_context",
+      "label": "Full context",
+      "shortLabel": "Full",
+      "description": "All selected source material in one request."
+    },
+    {
+      "id": "retrieval_baseline",
+      "label": "Retrieval baseline",
+      "shortLabel": "Retrieval",
+      "description": "Local lexical retrieval selects chunks under a smaller input budget."
+    },
+    {
+      "id": "limited_context",
+      "label": "Limited context",
+      "shortLabel": "Limited",
+      "description": "A deterministically truncated snapshot under the same smaller budget."
+    },
+    {
+      "id": "deterministic_graph",
+      "label": "Deterministic graph",
+      "shortLabel": "Graph",
+      "description": "Local typed-edge traversal answers graph-solvable tasks without a model."
+    }
+  ],
+  "cases": [
+    {
+      "id": "case-backup-incident",
+      "name": "Backup outage after maintenance",
+      "question": "Why did the nightly backup stop reaching its datastore?",
+      "corpusTokens": 1240000,
+      "modes": {
+        "full_context": {
+          "status": "run",
+          "accuracy": 1.0,
+          "citationValidity": 0.92,
+          "latencyMs": 41200,
+          "inputTokens": 1240512,
+          "outputTokens": 1850
+        },
+        "retrieval_baseline": {
+          "status": "run",
+          "accuracy": 0.6,
+          "citationValidity": 0.8,
+          "latencyMs": 9800,
+          "inputTokens": 118000,
+          "outputTokens": 1600
+        },
+        "limited_context": {
+          "status": "run",
+          "accuracy": 0.4,
+          "citationValidity": 0.67,
+          "latencyMs": 7400,
+          "inputTokens": 32000,
+          "outputTokens": 1400
+        },
+        "deterministic_graph": {
+          "status": "unrun",
+          "note": "Not graph-solvable: requires reading maintenance records."
+        }
+      }
+    },
+    {
+      "id": "case-storage-impact",
+      "name": "Datastore outage impact",
+      "question": "What services are affected if nas-backup goes offline?",
+      "corpusTokens": 980000,
+      "modes": {
+        "full_context": {
+          "status": "run",
+          "accuracy": 0.83,
+          "citationValidity": 0.88,
+          "latencyMs": 36600,
+          "inputTokens": 980400,
+          "outputTokens": 1420
+        },
+        "retrieval_baseline": {
+          "status": "run",
+          "accuracy": 0.67,
+          "citationValidity": 0.75,
+          "latencyMs": 8800,
+          "inputTokens": 96000,
+          "outputTokens": 1300
+        },
+        "limited_context": {
+          "status": "run",
+          "accuracy": 0.5,
+          "citationValidity": 0.6,
+          "latencyMs": 6900,
+          "inputTokens": 32000,
+          "outputTokens": 1200
+        },
+        "deterministic_graph": {
+          "status": "run",
+          "accuracy": 1.0,
+          "citationValidity": 1.0,
+          "latencyMs": 120,
+          "inputTokens": 0,
+          "outputTokens": 0
+        }
+      }
+    },
+    {
+      "id": "case-config-drift",
+      "name": "Configuration drift between snapshots",
+      "question": "Which configuration changes explain the behavior difference?",
+      "corpusTokens": 1420000,
+      "modes": {
+        "full_context": {
+          "status": "run",
+          "accuracy": 0.75,
+          "citationValidity": 0.8,
+          "latencyMs": 45100,
+          "inputTokens": 1420300,
+          "outputTokens": 2100
+        },
+        "retrieval_baseline": {
+          "status": "run",
+          "accuracy": 0.5,
+          "citationValidity": 0.7,
+          "latencyMs": 10200,
+          "inputTokens": 120000,
+          "outputTokens": 1700
+        },
+        "limited_context": {
+          "status": "unrun"
+        },
+        "deterministic_graph": {
+          "status": "unrun",
+          "note": "Diff evidence is not a typed edge."
+        }
+      }
+    },
+    {
+      "id": "case-ambiguous-failure",
+      "name": "Ambiguous failure",
+      "question": "Can the cause of the intermittent latency be established?",
+      "corpusTokens": 760000,
+      "modes": {
+        "full_context": {
+          "status": "run",
+          "accuracy": 0.5,
+          "citationValidity": 0.7,
+          "latencyMs": 30100,
+          "inputTokens": 760200,
+          "outputTokens": 1180,
+          "note": "Abstention scored on a documented rubric."
+        },
+        "retrieval_baseline": {
+          "status": "run",
+          "accuracy": 0.5,
+          "citationValidity": 0.6,
+          "latencyMs": 7600,
+          "inputTokens": 88000,
+          "outputTokens": 1100
+        },
+        "limited_context": {
+          "status": "run",
+          "accuracy": 0.25,
+          "citationValidity": 0.5,
+          "latencyMs": 5600,
+          "inputTokens": 24000,
+          "outputTokens": 900
+        },
+        "deterministic_graph": {
+          "status": "unrun"
+        }
+      }
+    },
+    {
+      "id": "case-inventory",
+      "name": "Aggregate inventory question",
+      "question": "How many workloads depend on the storage VLAN?",
+      "corpusTokens": 510000,
+      "modes": {
+        "full_context": {
+          "status": "unrun",
+          "note": "No free-window run captured."
+        },
+        "retrieval_baseline": {
+          "status": "run",
+          "accuracy": 1.0,
+          "citationValidity": 1.0,
+          "latencyMs": 6900,
+          "inputTokens": 72000,
+          "outputTokens": 800
+        },
+        "limited_context": {
+          "status": "run",
+          "accuracy": 1.0,
+          "citationValidity": 1.0,
+          "latencyMs": 5000,
+          "inputTokens": 20000,
+          "outputTokens": 600
+        },
+        "deterministic_graph": {
+          "status": "run",
+          "accuracy": 1.0,
+          "citationValidity": 1.0,
+          "latencyMs": 95,
+          "inputTokens": 0,
+          "outputTokens": 0
+        }
+      }
+    }
+  ],
+  "note": "Illustrative fixture. Unrun cells have no result and are never shown as zero."
+}

@@ -1,0 +1,303 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  API_BASE,
+  fetchSourcePayload,
+  loadWorkspaceBundle,
+  submitQuestion,
+} from "../lib/api";
+import { loadFixtureBundle } from "../lib/mock";
+import type {
+  AnalysisMode,
+  DataOrigin,
+  SourcePayload,
+  SourceRef,
+  WorkspaceBundle,
+} from "../lib/types";
+import { BenchmarkView } from "./BenchmarkView";
+import { EvidenceDrawer } from "./EvidenceDrawer";
+import { GraphView } from "./GraphView";
+import { RightPanel } from "./RightPanel";
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
+import { WhatIfView } from "./WhatIfView";
+
+type View = "graph" | "whatif" | "benchmark";
+
+const VIEWS: { id: View; label: string; hint: string }[] = [
+  { id: "graph", label: "Graph", hint: "Infrastructure map and evidence" },
+  { id: "whatif", label: "What-if", hint: "Deterministic impact estimate" },
+  { id: "benchmark", label: "Benchmark", hint: "Paired comparison results" },
+];
+
+const MODE_NOTICE: Record<AnalysisMode, string> = {
+  mock: "Mock mode: deterministic fixtures. Nothing shown is model output.",
+  recorded:
+    "Recorded mode: replays saved responses matched to corpus and question. Bundled data is synthetic.",
+  live: "Live mode is off: it requires explicit approval and verified zero-cost access.",
+};
+
+export function AppShell() {
+  const [bundle, setBundle] = useState<WorkspaceBundle>(() => loadFixtureBundle());
+  const [origin, setOrigin] = useState<DataOrigin>("fixture");
+  const [backendNote, setBackendNote] = useState("Checking the local backend…");
+  const [mode, setMode] = useState<AnalysisMode>("mock");
+  const [view, setView] = useState<View>("graph");
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>("sw-core-02");
+  const [impactRootId, setImpactRootId] = useState("sw-core-02");
+  const [question, setQuestion] = useState(bundle.question.text);
+  const [askNote, setAskNote] = useState<string | null>(null);
+  const [excludedSourceIds, setExcludedSourceIds] = useState<Set<string>>(new Set());
+  const [evidence, setEvidence] = useState<SourceRef | null>(null);
+  const [evidencePayloads, setEvidencePayloads] = useState<Record<string, SourcePayload>>({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    loadWorkspaceBundle(controller.signal).then((loaded) => {
+      if (cancelled) return;
+      setBundle(loaded.bundle);
+      setOrigin(loaded.origin);
+      setBackendNote(loaded.note);
+      setQuestion(loaded.bundle.question.text);
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  const activeSnapshot =
+    bundle.snapshots.find((snapshot) => snapshot.id === bundle.activeSnapshotId) ??
+    bundle.snapshots[0];
+
+  const openEvidence = useCallback(
+    (ref: SourceRef) => {
+      setEvidence(ref);
+      const sourceDoc = bundle.sources.find((source) => source.id === ref.sourceId);
+      if (!sourceDoc) return;
+      const bundledText = bundle.sourceTexts[ref.sourceId];
+      const fallback =
+        bundledText !== undefined
+          ? { document: sourceDoc, text: bundledText }
+          : null;
+      if (fallback) {
+        setEvidencePayloads((current) =>
+          current[ref.sourceId] ? current : { ...current, [ref.sourceId]: fallback },
+        );
+      }
+      if (origin === "backend") {
+        void fetchSourcePayload(ref.sourceId, fallback).then((payload) => {
+          if (payload) {
+            setEvidencePayloads((current) => ({
+              ...current,
+              [ref.sourceId]: payload,
+            }));
+          }
+        });
+      }
+    },
+    [bundle, origin],
+  );
+
+  const selectNode = useCallback((nodeId: string | null) => {
+    setSelectedNodeId(nodeId);
+  }, []);
+
+  const selectNodeFromPanel = useCallback((nodeId: string) => {
+    setSelectedNodeId(nodeId);
+    setView("graph");
+  }, []);
+
+  async function handleAsk() {
+    if (mode === "live") {
+      setAskNote("Live mode is off. No request was sent.");
+      return;
+    }
+    setAskNote("Requesting the local backend…");
+    const result = await submitQuestion(question, bundle.activeSnapshotId, mode);
+    if (result) {
+      setBundle((current) => ({
+        ...current,
+        analysis: { ...current.analysis, ...result },
+      }));
+      setAskNote("Analysis updated from the local backend.");
+    } else {
+      setAskNote(
+        "No backend analysis available. The bundled mock result is shown; no model call was made.",
+      );
+    }
+  }
+
+  const evidenceRanges = evidence
+    ? (() => {
+        const refs: SourceRef[] = [];
+        const push = (ref: SourceRef) => {
+          if (ref.sourceId !== evidence.sourceId) return;
+          if (refs.some((item) => item.startLine === ref.startLine && item.endLine === ref.endLine)) {
+            return;
+          }
+          refs.push(ref);
+        };
+        bundle.analysis.findings.forEach((finding) => finding.evidence.forEach(push));
+        bundle.analysis.nodes.forEach((node) => node.evidence.forEach(push));
+        bundle.analysis.edges.forEach((edge) => edge.evidence.forEach(push));
+        bundle.timeline.forEach((event) => event.evidence.forEach(push));
+        return refs.sort((a, b) => a.startLine - b.startLine);
+      })()
+    : [];
+
+  if (!activeSnapshot) {
+    return (
+      <div className="flex h-dvh items-center justify-center text-xs text-muted">
+        No snapshot is available in this workspace.
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg text-fg">
+      <TopBar
+        snapshot={activeSnapshot}
+        mode={mode}
+        onModeChange={setMode}
+        usage={bundle.contextUsage}
+        origin={origin}
+      />
+
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          workspace={bundle.workspace}
+          snapshots={bundle.snapshots}
+          activeSnapshotId={bundle.activeSnapshotId}
+          sources={bundle.sources}
+          excludedSourceIds={excludedSourceIds}
+          onToggleSource={(sourceId) =>
+            setExcludedSourceIds((current) => {
+              const next = new Set(current);
+              if (next.has(sourceId)) next.delete(sourceId);
+              else next.add(sourceId);
+              return next;
+            })
+          }
+          origin={origin}
+          apiNote={`${API_BASE.replace(/^https?:\/\//, "")} · ${
+            origin === "backend" ? "connected" : "offline fallback"
+          }`}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-panel px-3 py-1">
+            <div role="tablist" aria-label="Workspace views" className="flex items-center">
+              {VIEWS.map((item) => (
+                <button
+                  key={item.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={view === item.id}
+                  title={item.hint}
+                  onClick={() => setView(item.id)}
+                  className={`border-b-2 px-2.5 py-1.5 text-2xs font-medium ${
+                    view === item.id
+                      ? "border-accent text-fg"
+                      : "border-transparent text-muted hover:text-fg"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <span className="min-w-0 truncate text-2xs text-faint">
+              {MODE_NOTICE[mode]}
+            </span>
+            <span className="ml-auto hidden shrink-0 items-center gap-1 text-2xs text-faint xl:flex">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  origin === "backend" ? "bg-observed" : "bg-inferred"
+                }`}
+                aria-hidden
+              />
+              {backendNote}
+            </span>
+          </div>
+
+          <div className="flex min-h-0 flex-1">
+            <main className="flex min-w-0 flex-1 flex-col">
+              {view === "graph" && (
+                <GraphView
+                  analysis={bundle.analysis}
+                  findings={bundle.analysis.findings}
+                  sources={bundle.sources}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={selectNode}
+                  onOpenEvidence={openEvidence}
+                  onWhatIf={(nodeId) => {
+                    setImpactRootId(nodeId);
+                    setView("whatif");
+                  }}
+                />
+              )}
+              {view === "whatif" && (
+                <WhatIfView
+                  analysis={bundle.analysis}
+                  sources={bundle.sources}
+                  rootNodeId={impactRootId}
+                  onRootChange={setImpactRootId}
+                  onSelectNode={selectNodeFromPanel}
+                  onOpenEvidence={openEvidence}
+                />
+              )}
+              {view === "benchmark" && <BenchmarkView report={bundle.benchmark} />}
+            </main>
+
+            {view !== "benchmark" && (
+              <RightPanel
+                bundle={bundle}
+                mode={mode}
+                question={question}
+                onQuestionChange={setQuestion}
+                onAsk={() => void handleAsk()}
+                askNote={askNote}
+                selectedNodeId={selectedNodeId}
+                onSelectNode={selectNodeFromPanel}
+                onOpenEvidence={openEvidence}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      <footer className="flex items-center gap-3 border-t border-border bg-panel px-3 py-1 text-[10px] text-faint">
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-observed" aria-hidden />
+          read-only
+        </span>
+        <span>no infrastructure changes</span>
+        <span>·</span>
+        <span>no model call made in this view</span>
+        <span className="ml-auto mono">{API_BASE}</span>
+        <span>·</span>
+        <span>{origin === "backend" ? "backend" : "fixture fallback"}</span>
+        <span>·</span>
+        <span>{mode} mode</span>
+        <span>·</span>
+        <span>schema {bundle.analysis.schemaVersion}</span>
+      </footer>
+
+      {evidence && (
+        <EvidenceDrawer
+          target={evidence}
+          document={bundle.sources.find((source) => source.id === evidence.sourceId)}
+          text={
+            evidencePayloads[evidence.sourceId]?.text ??
+            bundle.sourceTexts[evidence.sourceId]
+          }
+          ranges={evidenceRanges}
+          onSelectRange={setEvidence}
+          onClose={() => setEvidence(null)}
+        />
+      )}
+    </div>
+  );
+}

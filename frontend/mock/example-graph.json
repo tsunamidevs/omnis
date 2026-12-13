@@ -1,0 +1,625 @@
+{
+  "schemaVersion": "omnis.graph/1",
+  "snapshotIds": ["snap-2026-12-11"],
+  "nodes": [
+    {
+      "id": "sw-core-02",
+      "kind": "switch",
+      "label": "sw-core-02",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "core switch B",
+        "vendor": "Cisco SG-series",
+        "managementAddress": "192.0.2.2",
+        "firmware": "2.5.9.16",
+        "uplinks": "Gi1/0/12, Gi1/0/24"
+      },
+      "evidence": [{ "sourceId": "src-sw-core-02", "startLine": 1, "endLine": 8 }]
+    },
+    {
+      "id": "sw-core-01",
+      "kind": "switch",
+      "label": "sw-core-01",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "core switch A",
+        "vendor": "Cisco SG-series",
+        "managementAddress": "192.0.2.1"
+      },
+      "evidence": [{ "sourceId": "src-sw-core-02", "startLine": 10, "endLine": 13 }]
+    },
+    {
+      "id": "sw-edge-01",
+      "kind": "router",
+      "label": "edge-router-01",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "edge router",
+        "address": "192.0.2.254"
+      },
+      "evidence": []
+    },
+    {
+      "id": "vlan-120",
+      "kind": "network",
+      "label": "VLAN 120 · storage",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "vlanId": 120,
+        "name": "storage",
+        "subnet": "198.51.100.0/24"
+      },
+      "evidence": [{ "sourceId": "src-sw-core-02", "startLine": 15, "endLine": 16 }]
+    },
+    {
+      "id": "vlan-10",
+      "kind": "network",
+      "label": "VLAN 10 · management",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "vlanId": 10,
+        "name": "management",
+        "subnet": "192.0.2.0/24"
+      },
+      "evidence": []
+    },
+    {
+      "id": "pve-01",
+      "kind": "host",
+      "label": "pve-01",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "hypervisor",
+        "os": "Proxmox VE 8.2",
+        "address": "192.0.2.11"
+      },
+      "evidence": [
+        { "sourceId": "src-pve-storage", "startLine": 1, "endLine": 6 },
+        { "sourceId": "src-dns-zone", "startLine": 4, "endLine": 4 }
+      ]
+    },
+    {
+      "id": "pve-02",
+      "kind": "host",
+      "label": "pve-02",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "hypervisor",
+        "os": "Proxmox VE 8.2",
+        "address": "192.0.2.12"
+      },
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 5, "endLine": 5 }]
+    },
+    {
+      "id": "vm-db-01",
+      "kind": "vm",
+      "label": "db-payments",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "database",
+        "address": "192.0.2.32",
+        "guest": "db-payments"
+      },
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 7, "endLine": 7 }]
+    },
+    {
+      "id": "vm-app-01",
+      "kind": "vm",
+      "label": "app-payments-vm",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "application host",
+        "guest": "app-payments-vm"
+      },
+      "evidence": []
+    },
+    {
+      "id": "ct-backup-agent",
+      "kind": "container",
+      "label": "backup-agent",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "image": "backup-agent:2.4.1",
+        "mount": "/mnt/pbs-backup",
+        "target": "/backup/nightly"
+      },
+      "evidence": [{ "sourceId": "src-compose", "startLine": 1, "endLine": 9 }]
+    },
+    {
+      "id": "ct-dns-01",
+      "kind": "container",
+      "label": "dns-01",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "dns resolver",
+        "address": "192.0.2.53"
+      },
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 8, "endLine": 8 }]
+    },
+    {
+      "id": "app-payments",
+      "kind": "application",
+      "label": "Payments API",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "owner": "payments team",
+        "address": "192.0.2.31"
+      },
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 6, "endLine": 6 }]
+    },
+    {
+      "id": "dns-service",
+      "kind": "dns",
+      "label": "internal DNS",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "zone": "ridgepoint.internal",
+        "forwarders": "internal only"
+      },
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 1, "endLine": 8 }]
+    },
+    {
+      "id": "backup-job-nightly",
+      "kind": "backup-job",
+      "label": "bk-nightly-db",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "schedule": "nightly 01:42",
+        "retentionDays": 14,
+        "lastResult": "failed (2026-12-11)"
+      },
+      "evidence": [
+        { "sourceId": "src-scheduler", "startLine": 1, "endLine": 7 },
+        { "sourceId": "src-log-backup", "startLine": 3, "endLine": 8 }
+      ]
+    },
+    {
+      "id": "backup-job-vm",
+      "kind": "backup-job",
+      "label": "bk-nightly-vm",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "schedule": "nightly 02:20",
+        "lastResult": "skipped (2026-12-11)"
+      },
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 12, "endLine": 13 }]
+    },
+    {
+      "id": "san-01",
+      "kind": "datastore",
+      "label": "san-primary",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "primary SAN",
+        "protocol": "iSCSI",
+        "capacityTb": 48
+      },
+      "evidence": []
+    },
+    {
+      "id": "pbs-01",
+      "kind": "host",
+      "label": "pbs-01",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "backup server",
+        "os": "Proxmox Backup Server 3.2",
+        "address": "198.51.100.20"
+      },
+      "evidence": [
+        { "sourceId": "src-pbs-datastore", "startLine": 1, "endLine": 4 },
+        { "sourceId": "src-dns-zone", "startLine": 2, "endLine": 2 }
+      ]
+    },
+    {
+      "id": "nas-01",
+      "kind": "datastore",
+      "label": "nas-backup",
+      "attributes": {
+        "site": "ridgepoint",
+        "siteName": "Ridgepoint HQ",
+        "role": "backup NAS",
+        "address": "198.51.100.21",
+        "protocol": "NFSv4.1",
+        "capacityTb": 120
+      },
+      "evidence": [
+        { "sourceId": "src-pbs-datastore", "startLine": 1, "endLine": 3 },
+        { "sourceId": "src-dns-zone", "startLine": 3, "endLine": 3 }
+      ]
+    },
+    {
+      "id": "restore-verify",
+      "kind": "backup-job",
+      "label": "restore-verify",
+      "attributes": {
+        "site": "vault",
+        "siteName": "Kestrel Vault",
+        "schedule": "weekly",
+        "target": "verify-store"
+      },
+      "evidence": [{ "sourceId": "src-pbs-datastore", "startLine": 5, "endLine": 8 }]
+    },
+    {
+      "id": "pbs-02",
+      "kind": "host",
+      "label": "pbs-02",
+      "attributes": {
+        "site": "vault",
+        "siteName": "Kestrel Vault",
+        "role": "offsite backup server",
+        "address": "203.0.113.20"
+      },
+      "evidence": []
+    },
+    {
+      "id": "sw-vault-01",
+      "kind": "switch",
+      "label": "sw-vault-01",
+      "attributes": {
+        "site": "vault",
+        "siteName": "Kestrel Vault",
+        "role": "vault access switch",
+        "managementAddress": "203.0.113.2"
+      },
+      "evidence": []
+    },
+    {
+      "id": "sw-plant-01",
+      "kind": "switch",
+      "label": "sw-plant-01",
+      "attributes": {
+        "site": "plant",
+        "siteName": "North Harbor Plant",
+        "role": "plant access switch",
+        "managementAddress": "198.51.100.2"
+      },
+      "evidence": []
+    },
+    {
+      "id": "vlan-40",
+      "kind": "network",
+      "label": "VLAN 40 · plant ops",
+      "attributes": {
+        "site": "plant",
+        "siteName": "North Harbor Plant",
+        "vlanId": 40,
+        "name": "plant-ops",
+        "subnet": "198.51.100.0/24"
+      },
+      "evidence": []
+    },
+    {
+      "id": "ct-monitor",
+      "kind": "container",
+      "label": "monitor-prom",
+      "attributes": {
+        "site": "plant",
+        "siteName": "North Harbor Plant",
+        "role": "monitoring",
+        "address": "198.51.100.44"
+      },
+      "evidence": []
+    },
+    {
+      "id": "app-plant-dashboard",
+      "kind": "application",
+      "label": "Plant dashboard",
+      "attributes": {
+        "site": "plant",
+        "siteName": "North Harbor Plant",
+        "owner": "plant operations",
+        "address": "198.51.100.45"
+      },
+      "evidence": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-pbs-vlan",
+      "from": "pbs-01",
+      "to": "vlan-120",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": [
+        { "sourceId": "src-sw-core-02", "startLine": 5, "endLine": 8 },
+        { "sourceId": "src-pbs-datastore", "startLine": 1, "endLine": 2 }
+      ]
+    },
+    {
+      "id": "e-nas-vlan",
+      "from": "nas-01",
+      "to": "vlan-120",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-pbs-datastore", "startLine": 1, "endLine": 3 }]
+    },
+    {
+      "id": "e-agent-nas",
+      "from": "ct-backup-agent",
+      "to": "nas-01",
+      "kind": "depends_on",
+      "status": "observed",
+      "evidence": [
+        { "sourceId": "src-compose", "startLine": 4, "endLine": 6 },
+        { "sourceId": "src-log-backup", "startLine": 5, "endLine": 7 }
+      ]
+    },
+    {
+      "id": "e-job-agent",
+      "from": "backup-job-nightly",
+      "to": "ct-backup-agent",
+      "kind": "depends_on",
+      "status": "observed",
+      "evidence": [
+        { "sourceId": "src-scheduler", "startLine": 5, "endLine": 7 },
+        { "sourceId": "src-compose", "startLine": 2, "endLine": 9 }
+      ]
+    },
+    {
+      "id": "e-agent-pve",
+      "from": "ct-backup-agent",
+      "to": "pve-01",
+      "kind": "runs_on",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-compose", "startLine": 1, "endLine": 6 }]
+    },
+    {
+      "id": "e-pve-core2",
+      "from": "pve-01",
+      "to": "sw-core-02",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-pve-storage", "startLine": 1, "endLine": 4 }]
+    },
+    {
+      "id": "e-pbs-core2",
+      "from": "pbs-01",
+      "to": "sw-core-02",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-sw-core-02", "startLine": 5, "endLine": 8 }]
+    },
+    {
+      "id": "e-nas-core2",
+      "from": "nas-01",
+      "to": "sw-core-02",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-pbs-datastore", "startLine": 1, "endLine": 2 }]
+    },
+    {
+      "id": "e-nas-core1",
+      "from": "nas-01",
+      "to": "sw-core-01",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-sw-core-02", "startLine": 10, "endLine": 13 }]
+    },
+    {
+      "id": "e-core2-core1",
+      "from": "sw-core-02",
+      "to": "sw-core-01",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-sw-core-02", "startLine": 10, "endLine": 13 }]
+    },
+    {
+      "id": "e-core1-edge",
+      "from": "sw-core-01",
+      "to": "sw-edge-01",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-vlan120-core2",
+      "from": "vlan-120",
+      "to": "sw-core-02",
+      "kind": "member_of",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-sw-core-02", "startLine": 15, "endLine": 16 }]
+    },
+    {
+      "id": "e-pve-vlan10",
+      "from": "pve-01",
+      "to": "vlan-10",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-pve2-vlan10",
+      "from": "pve-02",
+      "to": "vlan-10",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-pve2-core1",
+      "from": "pve-02",
+      "to": "sw-core-01",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-db-pve",
+      "from": "vm-db-01",
+      "to": "pve-01",
+      "kind": "runs_on",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 7, "endLine": 7 }]
+    },
+    {
+      "id": "e-app-db",
+      "from": "app-payments",
+      "to": "vm-db-01",
+      "kind": "depends_on",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 6, "endLine": 7 }]
+    },
+    {
+      "id": "e-app-vm",
+      "from": "app-payments",
+      "to": "vm-app-01",
+      "kind": "runs_on",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-appvm-pve",
+      "from": "vm-app-01",
+      "to": "pve-01",
+      "kind": "runs_on",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-app-dns",
+      "from": "app-payments",
+      "to": "dns-service",
+      "kind": "depends_on",
+      "status": "inferred",
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 1, "endLine": 8 }],
+      "notes": "Same zone, but no direct dependency is documented."
+    },
+    {
+      "id": "e-dns-ct",
+      "from": "dns-service",
+      "to": "ct-dns-01",
+      "kind": "runs_on",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-dns-zone", "startLine": 8, "endLine": 8 }]
+    },
+    {
+      "id": "e-db-san",
+      "from": "vm-db-01",
+      "to": "san-01",
+      "kind": "uses_storage",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-appvm-san",
+      "from": "vm-app-01",
+      "to": "san-01",
+      "kind": "uses_storage",
+      "status": "inferred",
+      "evidence": [],
+      "notes": "Inferred from shared hypervisor storage; not documented per guest."
+    },
+    {
+      "id": "e-jobvm-pbs",
+      "from": "backup-job-vm",
+      "to": "pbs-01",
+      "kind": "depends_on",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-pbs-datastore", "startLine": 1, "endLine": 4 }]
+    },
+    {
+      "id": "e-verify-pbs2",
+      "from": "restore-verify",
+      "to": "pbs-02",
+      "kind": "depends_on",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-pbs-datastore", "startLine": 5, "endLine": 8 }]
+    },
+    {
+      "id": "e-pbs2-vaultsw",
+      "from": "pbs-02",
+      "to": "sw-vault-01",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-vaultsw-edge",
+      "from": "sw-vault-01",
+      "to": "sw-edge-01",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-plant-sw-core1",
+      "from": "sw-plant-01",
+      "to": "sw-core-01",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-monitor-pve2",
+      "from": "ct-monitor",
+      "to": "pve-02",
+      "kind": "runs_on",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-dashboard-monitor",
+      "from": "app-plant-dashboard",
+      "to": "ct-monitor",
+      "kind": "depends_on",
+      "status": "inferred",
+      "evidence": [],
+      "notes": "Inferred from matching site and role; no service definition in the snapshot."
+    },
+    {
+      "id": "e-dashboard-payments",
+      "from": "app-plant-dashboard",
+      "to": "app-payments",
+      "kind": "depends_on",
+      "status": "inferred",
+      "evidence": [],
+      "notes": "Dashboard calls the payments API according to an operator note, not a config file."
+    },
+    {
+      "id": "e-plantvlan-sw",
+      "from": "vlan-40",
+      "to": "sw-plant-01",
+      "kind": "member_of",
+      "status": "observed",
+      "evidence": []
+    },
+    {
+      "id": "e-job-pbs-conflict",
+      "from": "backup-job-nightly",
+      "to": "pbs-01",
+      "kind": "depends_on",
+      "status": "conflicting",
+      "evidence": [
+        { "sourceId": "src-runbook", "startLine": 2, "endLine": 3 },
+        { "sourceId": "src-compose", "startLine": 4, "endLine": 6 }
+      ],
+      "notes": "Runbook says database jobs write directly to PBS; the compose file mounts the datastore through backup-agent."
+    },
+    {
+      "id": "e-monitor-vlan40",
+      "from": "ct-monitor",
+      "to": "vlan-40",
+      "kind": "connected_to",
+      "status": "observed",
+      "evidence": []
+    }
+  ]
+}

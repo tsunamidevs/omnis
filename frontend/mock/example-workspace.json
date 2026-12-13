@@ -1,0 +1,155 @@
+{
+  "workspace": {
+    "id": "ws-ridgepoint",
+    "name": "Ridgepoint Enterprise",
+    "description": "Fictional multi-site environment used for the demo."
+  },
+  "snapshots": [
+    {
+      "id": "snap-2026-12-10",
+      "workspaceId": "ws-ridgepoint",
+      "label": "Baseline · 2026-12-10",
+      "createdAt": "2026-12-10T18:00:00Z",
+      "sourceCount": 8,
+      "estimatedTokens": 3120,
+      "note": "Before the storage maintenance window."
+    },
+    {
+      "id": "snap-2026-12-11",
+      "workspaceId": "ws-ridgepoint",
+      "label": "Post-maintenance · 2026-12-11",
+      "createdAt": "2026-12-11T03:12:00Z",
+      "sourceCount": 9,
+      "estimatedTokens": 3760,
+      "note": "Captured after the failed nightly backup."
+    }
+  ],
+  "activeSnapshotId": "snap-2026-12-11",
+  "question": {
+    "id": "q-backup-outage",
+    "text": "Why did the nightly backup stop reaching its datastore after the network maintenance?",
+    "snapshotId": "snap-2026-12-11",
+    "mode": "mock",
+    "askedAt": "2026-12-11T03:20:00Z"
+  },
+  "contextUsage": {
+    "modelId": "subq-savant-1.4",
+    "contextLimit": 4000000,
+    "estimatedTokens": 3760,
+    "providerReportedInputTokens": 3482,
+    "providerReportedOutputTokens": 912,
+    "providerReportedOrigin": "fixture",
+    "note": "Small demo snapshot. Provider-reported values come from a bundled fixture, not a live response."
+  },
+  "timeline": [
+    {
+      "id": "t-0130",
+      "at": "2026-12-11T01:30:00Z",
+      "title": "Maintenance window starts",
+      "detail": "sw-core-02 reload and uplink reseat begin.",
+      "status": "observed",
+      "nodeIds": ["sw-core-02"],
+      "evidence": [{ "sourceId": "src-maint-1211", "startLine": 2, "endLine": 5 }]
+    },
+    {
+      "id": "t-0142",
+      "at": "2026-12-11T01:42:10Z",
+      "title": "Nightly backup run starts",
+      "detail": "backup-agent mounts /backup/nightly successfully.",
+      "status": "observed",
+      "nodeIds": ["ct-backup-agent"],
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 1, "endLine": 2 }]
+    },
+    {
+      "id": "t-0158",
+      "at": "2026-12-11T01:58:44Z",
+      "title": "Database job wrote 41.2 GiB",
+      "detail": "The job was still writing when the target became unreachable.",
+      "status": "observed",
+      "nodeIds": ["backup-job-nightly"],
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 4, "endLine": 4 }]
+    },
+    {
+      "id": "t-0213",
+      "at": "2026-12-11T02:13:02Z",
+      "title": "NFS target stops responding",
+      "detail": "Two warnings for 198.51.100.20 within 30 seconds.",
+      "status": "observed",
+      "nodeIds": ["nas-01", "ct-backup-agent"],
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 5, "endLine": 6 }]
+    },
+    {
+      "id": "t-0214",
+      "at": "2026-12-11T02:14:05Z",
+      "title": "Database job fails",
+      "detail": "Stale file handle, then the job is marked failed.",
+      "status": "observed",
+      "nodeIds": ["backup-job-nightly"],
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 7, "endLine": 8 }]
+    },
+    {
+      "id": "t-0219",
+      "at": "2026-12-11T02:19:40Z",
+      "title": "Retry fails",
+      "detail": "Mount unavailable after the second NFS timeout.",
+      "status": "observed",
+      "nodeIds": ["ct-backup-agent"],
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 10, "endLine": 11 }]
+    },
+    {
+      "id": "t-0244",
+      "at": "2026-12-11T02:44:12Z",
+      "title": "VM backup job skipped",
+      "detail": "The target was unavailable before the job started.",
+      "status": "observed",
+      "nodeIds": ["backup-job-vm"],
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 12, "endLine": 13 }]
+    },
+    {
+      "id": "t-0300",
+      "at": "2026-12-11T03:00:00Z",
+      "title": "Maintenance window ends",
+      "detail": "Documented end of the window; no event marks actual completion.",
+      "status": "inferred",
+      "nodeIds": ["sw-core-02"],
+      "evidence": [{ "sourceId": "src-maint-1211", "startLine": 2, "endLine": 2 }]
+    },
+    {
+      "id": "t-0306",
+      "at": "2026-12-11T03:06:20Z",
+      "title": "Target responds again",
+      "detail": "NFS responds and the mount is restored.",
+      "status": "observed",
+      "nodeIds": ["nas-01"],
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 14, "endLine": 15 }]
+    }
+  ],
+  "dependencyPaths": [
+    {
+      "id": "dp-agent-nas",
+      "label": "bk-nightly-db → backup-agent → nas-01 → sw-core-02",
+      "nodeIds": ["backup-job-nightly", "ct-backup-agent", "nas-01", "sw-core-02"],
+      "edgeIds": ["e-job-agent", "e-agent-nas", "e-nas-core2"],
+      "note": "All hops observed; the last hop is a physical link."
+    },
+    {
+      "id": "dp-agent-pve",
+      "label": "bk-nightly-db → backup-agent → pve-01 → sw-core-02",
+      "nodeIds": ["backup-job-nightly", "ct-backup-agent", "pve-01", "sw-core-02"],
+      "edgeIds": ["e-job-agent", "e-agent-pve", "e-pve-core2"]
+    },
+    {
+      "id": "dp-pbs",
+      "label": "pbs-01 → sw-core-02",
+      "nodeIds": ["pbs-01", "sw-core-02"],
+      "edgeIds": ["e-pbs-core2"]
+    },
+    {
+      "id": "dp-conflict",
+      "label": "bk-nightly-db → pbs-01 (conflicting)",
+      "nodeIds": ["backup-job-nightly", "pbs-01"],
+      "edgeIds": ["e-job-pbs-conflict"],
+      "note": "Runbook and compose file disagree about this dependency."
+    }
+  ]
+}

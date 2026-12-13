@@ -1,0 +1,190 @@
+{
+  "snapshotId": "snap-2026-12-11",
+  "documents": [
+    {
+      "id": "src-sw-core-02",
+      "relativePath": "network/sw-core-02-running-config.txt",
+      "kind": "cisco-config",
+      "sha256": "6f1c2a9d4e8b7c3a5d0e9f2b4c6a8d1e3f5b7c9a0d2e4f6a8b1c3d5e7f9a0b2c",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-maint-1211",
+      "relativePath": "docs/maintenance-2026-12-11.md",
+      "kind": "maintenance-record",
+      "sha256": "1a3c5e7b9d0f2a4c6e8b1d3f5a7c9e0b2d4f6a8c1e3b5d7f9a0c2e4b6d8f1a3c",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-pve-storage",
+      "relativePath": "hypervisor/pve-01-storage.cfg",
+      "kind": "proxmox-config",
+      "sha256": "2b4d6f8a0c1e3b5d7f9a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1d3f5a7c9e2b4d",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-compose",
+      "relativePath": "containers/backup-agent-compose.yaml",
+      "kind": "docker-compose",
+      "sha256": "3c5e7a9b1d2f4a6c8e0b3d5f7a9c1e2b4d6f8a0c3e5b7d9f1a2c4e6b8d0f3a5c",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-log-backup",
+      "relativePath": "logs/backup-agent-2026-12-11.log",
+      "kind": "service-log",
+      "sha256": "4d6f8b0a2c3e5b7d9f1a4c6e8b0d2f3a5c7e9b1d4f6a8c0e2b3d5f7a9c1e4b6d",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-pbs-datastore",
+      "relativePath": "proxmox/pbs-01-datastore.cfg",
+      "kind": "pbs-config",
+      "sha256": "5e7a9c1b3d4f6a8c0e2b5d7f9a1c3e4b6d8f0a2c5e7b9d1f3a4c6e8b0d2f5a7c",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-dns-zone",
+      "relativePath": "dns/zone-ridgepoint.internal.txt",
+      "kind": "dns-zone",
+      "sha256": "6a8c0e2b4d5f7a9c1e3b6d8f0a2c4e5b7d9f1a3c6e8b0d2f4a5c7e9b1d3f6a8c",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-scheduler",
+      "relativePath": "services/backup-scheduler.service",
+      "kind": "systemd-unit",
+      "sha256": "7b9d1f3a5c6e8b0d2f4a7c9e1b3d5f6a8c0e2b4d7f9a1c3e5b6d8f0a2c4e7b9d",
+      "observedAt": "2026-12-11T03:12:00Z"
+    },
+    {
+      "id": "src-runbook",
+      "relativePath": "docs/backup-runbook.md",
+      "kind": "runbook",
+      "sha256": "8c0e2b4d6f7a9c1e3b5d8f0a2c4e6b7d9f1a3c5e8b0d2f4a6c7e9b1d3f5a8c0e",
+      "observedAt": "2026-12-11T03:12:00Z"
+    }
+  ],
+  "texts": {
+    "src-sw-core-02": [
+      "! sw-core-02 running-config (excerpt)",
+      "! Ridgepoint HQ core switch B",
+      "hostname sw-core-02",
+      "!",
+      "interface GigabitEthernet1/0/12",
+      " description uplink-pbs-01",
+      " switchport mode trunk",
+      " switchport trunk allowed vlan 10,120",
+      "!",
+      "interface GigabitEthernet1/0/24",
+      " description uplink-sw-core-01",
+      " switchport mode trunk",
+      " switchport trunk allowed vlan 10,120,200",
+      "!",
+      "vlan 120",
+      " name storage",
+      "!"
+    ],
+    "src-maint-1211": [
+      "# Maintenance record - 2026-12-11",
+      "Window: 01:30-03:00 UTC",
+      "Scope: sw-core-02 uplink reseat, firmware reload",
+      "Work performed:",
+      "- reloaded sw-core-02",
+      "- reseated Gi1/0/12 and Gi1/0/24",
+      "- restored saved configuration",
+      "Observed after window:",
+      "- storage VLAN 120 reachable from pve-01",
+      "- pbs-01 not reachable from pve-01 at 03:05",
+      "Follow-up:",
+      "- verify trunk allowed-vlan list on Gi1/0/12",
+      "- owner: network team",
+      "- ticket NET-4412"
+    ],
+    "src-pve-storage": [
+      "# /etc/pve/storage.cfg (excerpt)",
+      "nfs: nfs-backup",
+      "  server 198.51.100.20",
+      "  export /exports/backup",
+      "  content backup",
+      "  options vers=4.1",
+      "nfs: nfs-datastore",
+      "  server 198.51.100.10",
+      "  export /exports/vm"
+    ],
+    "src-compose": [
+      "services:",
+      "  backup-agent:",
+      "    image: registry.example.net/backup-agent:2.4.1",
+      "    volumes:",
+      "      - /mnt/pbs-backup:/backup",
+      "      - /var/log/backup-agent:/logs",
+      "    environment:",
+      "      TARGET: /backup/nightly",
+      "      RETENTION_DAYS: \"14\"",
+      "    depends_on:",
+      "      - docker-socket",
+      "    restart: unless-stopped",
+      "  docker-socket:",
+      "    image: docker:27-cli",
+      "    command: [\"sleep\", \"infinity\"]"
+    ],
+    "src-log-backup": [
+      "2026-12-11T01:42:10Z INFO  backup-agent 2.4.1 starting nightly run",
+      "2026-12-11T01:42:11Z INFO  target /backup/nightly mount ok",
+      "2026-12-11T01:42:12Z INFO  job bk-nightly-db queued",
+      "2026-12-11T01:58:44Z INFO  job bk-nightly-db wrote 41.2 GiB",
+      "2026-12-11T02:13:02Z WARN  nfs: server 198.51.100.20 not responding",
+      "2026-12-11T02:13:31Z WARN  nfs: server 198.51.100.20 not responding",
+      "2026-12-11T02:14:02Z ERROR write /backup/nightly/db/0041: stale file handle",
+      "2026-12-11T02:14:05Z ERROR job bk-nightly-db failed after 1812s",
+      "2026-12-11T02:14:06Z ERROR retry 1 scheduled in 300s",
+      "2026-12-11T02:19:10Z WARN  nfs: server 198.51.100.20 not responding",
+      "2026-12-11T02:19:40Z ERROR retry 1 failed: mount unavailable",
+      "2026-12-11T02:20:00Z INFO  job bk-nightly-vm queued",
+      "2026-12-11T02:44:12Z WARN  job bk-nightly-vm skipped: target unavailable",
+      "2026-12-11T03:06:20Z WARN  nfs: server 198.51.100.20 responding again",
+      "2026-12-11T03:06:21Z INFO  target /backup/nightly mount ok",
+      "2026-12-11T03:07:00Z INFO  manual retry requested by operator"
+    ],
+    "src-pbs-datastore": [
+      "datastore: backup-store",
+      "  path /mnt/nas/backup",
+      "  comment primary nightly target",
+      "  gc-schedule daily",
+      "datastore: verify-store",
+      "  path /mnt/nas/verify",
+      "  comment restore verification",
+      "  verify-schedule weekly"
+    ],
+    "src-dns-zone": [
+      "$ORIGIN ridgepoint.internal.",
+      "pbs-01        A  198.51.100.20",
+      "nas-01        A  198.51.100.21",
+      "pve-01        A  192.0.2.11",
+      "pve-02        A  192.0.2.12",
+      "app-payments  A  192.0.2.31",
+      "db-payments   A  192.0.2.32",
+      "dns-01        A  192.0.2.53"
+    ],
+    "src-scheduler": [
+      "[Unit]",
+      "Description=Nightly backup scheduler",
+      "After=network-online.target",
+      "Requires=network-online.target",
+      "[Service]",
+      "ExecStart=/usr/local/bin/backup-scheduler --config /etc/backup/schedule.yaml",
+      "Restart=on-failure",
+      "[Install]",
+      "WantedBy=multi-user.target"
+    ],
+    "src-runbook": [
+      "# Backup runbook",
+      "Nightly database jobs write directly to the PBS datastore.",
+      "The backup agent only orchestrates scheduling and retention.",
+      "Verification jobs read from verify-store after 06:00.",
+      "Escalation: network team owns trunk changes.",
+      "Do not restart pbs-01 during a job window."
+    ]
+  }
+}

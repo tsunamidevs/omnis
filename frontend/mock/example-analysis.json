@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "omnis.analysis/1",
+  "snapshotIds": ["snap-2026-12-11"],
+  "summary": "A storage-path interruption on sw-core-02 during the 01:30-03:00 maintenance window best explains the failed nightly database backup. The evidence is consistent but not conclusive: NAS reachability recovered when the window ended, yet no port counters from the window were captured.",
+  "findings": [
+    {
+      "id": "f-target-unreachable",
+      "statement": "The backup target at 198.51.100.20 stopped responding at 02:13 UTC; the database job failed at 02:14 UTC with a stale file handle.",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 5, "endLine": 8 }],
+      "affectedNodeIds": ["ct-backup-agent", "nas-01", "backup-job-nightly"]
+    },
+    {
+      "id": "f-maintenance-window",
+      "statement": "sw-core-02 was reloaded and its Gi1/0/12 and Gi1/0/24 uplinks were reseated between 01:30 and 03:00 UTC.",
+      "status": "observed",
+      "evidence": [
+        { "sourceId": "src-maint-1211", "startLine": 2, "endLine": 7 },
+        { "sourceId": "src-sw-core-02", "startLine": 10, "endLine": 13 }
+      ],
+      "affectedNodeIds": ["sw-core-02", "pbs-01"]
+    },
+    {
+      "id": "f-likely-cause",
+      "statement": "Loss of the storage path through sw-core-02 is the most likely cause of the unreachable backup target, but no interface counters from the window are available.",
+      "status": "inferred",
+      "evidence": [
+        { "sourceId": "src-maint-1211", "startLine": 8, "endLine": 13 },
+        { "sourceId": "src-log-backup", "startLine": 5, "endLine": 11 }
+      ],
+      "affectedNodeIds": ["sw-core-02", "pbs-01", "nas-01"],
+      "uncertainty": "Correlation with the maintenance window is strong; a causal link is not directly observed."
+    },
+    {
+      "id": "f-vm-job-skipped",
+      "statement": "bk-nightly-vm was skipped, not failed, because the target was already unavailable when it started.",
+      "status": "observed",
+      "evidence": [{ "sourceId": "src-log-backup", "startLine": 12, "endLine": 13 }],
+      "affectedNodeIds": ["backup-job-vm"]
+    },
+    {
+      "id": "f-recovered",
+      "statement": "The target responded again at 03:06 UTC, three minutes after the documented maintenance window ended.",
+      "status": "observed",
+      "evidence": [
+        { "sourceId": "src-log-backup", "startLine": 14, "endLine": 16 },
+        { "sourceId": "src-maint-1211", "startLine": 2, "endLine": 2 }
+      ],
+      "affectedNodeIds": ["nas-01", "ct-backup-agent"]
+    },
+    {
+      "id": "f-nas-secondary-link",
+      "statement": "nas-01 has a second documented link to sw-core-01, so full isolation of the NAS is not established.",
+      "status": "inferred",
+      "evidence": [
+        { "sourceId": "src-sw-core-02", "startLine": 10, "endLine": 13 },
+        { "sourceId": "src-pbs-datastore", "startLine": 1, "endLine": 2 }
+      ],
+      "affectedNodeIds": ["nas-01", "sw-core-01"],
+      "uncertainty": "Whether VLAN 120 is carried on the sw-core-01 trunk is not documented."
+    },
+    {
+      "id": "f-trunk-unknown",
+      "statement": "No evidence shows whether the trunk configuration was restored correctly or the reseat alone recovered the link.",
+      "status": "unknown",
+      "evidence": [{ "sourceId": "src-maint-1211", "startLine": 11, "endLine": 14 }],
+      "affectedNodeIds": ["sw-core-02"],
+      "uncertainty": "Requires post-window switch counters or a configuration diff."
+    }
+  ],
+  "alternatives": [
+    "The NAS datastore was full rather than unreachable. The log reports 'not responding', not ENOSPC, but no capacity metrics are in this snapshot.",
+    "pbs-01 rebooted during the window. PBS system logs are not included in the snapshot.",
+    "A DNS failure broke the mount. The mount uses 198.51.100.20 directly, so DNS is not on that path.",
+    "The backup agent container was restarted. No container runtime events are available."
+  ],
+  "missingEvidence": [
+    "Port counters and link state for sw-core-02 Gi1/0/12 during 01:30-03:00 UTC.",
+    "pbs-01 system and kernel logs for 2026-12-11.",
+    "NAS capacity, SMART data and NFS server logs at the time of failure.",
+    "A configuration diff of sw-core-02 before and after the reload.",
+    "Container runtime events for backup-agent."
+  ]
+}

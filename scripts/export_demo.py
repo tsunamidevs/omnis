@@ -215,7 +215,18 @@ def build_bundle(dataset: Path, reports_dir: Path, recordings_dir: Path) -> dict
         raise SystemExit(f"{current_id} does not match its generated manifest")
     graph = parse_graph(corpus)
     sources = source_lookup(corpus)
+    current_source_ids = set(sources)
     sites = assign_sites(graph, sources)
+    # Cases such as drift cite the historical snapshot too, so excerpts need
+    # every source that a recorded run can reference.
+    for snapshot_id, manifest in manifests.items():
+        if snapshot_id == current_id:
+            continue
+        historical = ingest(
+            dataset / "snapshots" / snapshot_id, snapshot_id, manifest["observedAt"],
+        )
+        for source in historical.sources:
+            sources.setdefault(source.document.id, source)
 
     reports = load_reports(reports_dir)
     chosen = genuine_1m_runs(reports)
@@ -298,6 +309,11 @@ def build_bundle(dataset: Path, reports_dir: Path, recordings_dir: Path) -> dict
         "activeSnapshotId": current_id,
         "corpusHash": current["corpusHash"],
         "manifest": current,
+        "additionalSources": [
+            sources[source_id].document.model_dump()
+            for source_id in sorted(sources)
+            if source_id not in current_source_ids
+        ],
         "sites": sites,
         "graph": {
             "nodes": [node.model_dump() for node in graph.nodes],

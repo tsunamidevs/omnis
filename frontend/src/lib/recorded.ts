@@ -106,6 +106,8 @@ export interface RecordedBundle {
     tokenizer: string;
     sources: SourceDocument[];
   };
+  /** Sources from historical snapshots that a recorded run can cite. */
+  additionalSources?: SourceDocument[];
   sites: { id: string; name: string; nodeCount: number }[];
   graph: { nodes: InfraNode[]; edges: InfraEdge[] };
   cases: RecordedCase[];
@@ -269,7 +271,7 @@ export function toWorkspaceBundle(
     workspace: bundle.workspace,
     snapshots: bundle.snapshots,
     activeSnapshotId: bundle.activeSnapshotId,
-    sources: bundle.manifest.sources,
+    sources: [...bundle.manifest.sources, ...(bundle.additionalSources ?? [])],
     sourceTexts: buildSourceTexts(bundle),
     analysis,
     question,

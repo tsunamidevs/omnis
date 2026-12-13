@@ -63,7 +63,7 @@ export function buildImpact(
 
   const alternatePaths: ImpactAlternatePath[] = [];
   const seenAlternate = new Set<string>();
-  for (const nodeId of [...directNodeIds, ...indirectNodeIds]) {
+  for (const nodeId of directNodeIds) {
     if (seenAlternate.has(nodeId)) continue;
     for (const edge of analysis.edges) {
       if (edge.from !== nodeId || affected.has(edge.to)) continue;

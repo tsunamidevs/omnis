@@ -1,8 +1,56 @@
 # Omnis
 
-Self-hosted infrastructure intelligence: a typed, evidence-backed dependency
-graph, incident investigation and what-if analysis over multi-document
-infrastructure snapshots.
+Omnis reads every config, log, runbook and change sheet from a whole
+infrastructure estate in one pass and answers questions about it, with each
+claim tied to the source lines that support it.
+
+Real outages rarely live in one file. A switch change, a storage mount and a
+backup job log can each look fine alone. Omnis hands the model the whole
+estate at once, up to 3 million tokens of it, instead of the few chunks a
+search index happens to pick.
+
+It produces:
+
+- a typed dependency graph of sites, hosts, services and links, built from the
+  documents;
+- incident answers that name a root cause, cite every source range used, and
+  say so when the records cannot settle the question;
+- what-if impact for planned maintenance, traced through the graph.
+
+## Does whole-estate context help? We measured it
+
+We ran 41 requests against SubQ Savant (`subq-savant-1.4`) over four
+synthetic estates of 1M and 3M tokens. Each question was asked twice: once with
+the full estate and once with a 128k-token BM25 retrieval baseline.
+
+- **Where it helped:** on the incident whose cause spans four systems, the
+  full-context answers cited all the required evidence in 4 of 4 estates and
+  named the cause in 4 of 4 (by hand check). The retrieval answers cited 60% of
+  the evidence and named the cause cleanly in 2 of 4.
+- **Where it didn't:** on schedule drift, maintenance impact, inventory
+  counting and an unanswerable question, retrieval matched full context. Both
+  correctly refused to guess on the unanswerable one, 8 of 8.
+- **Cost:** 34.6M prompt tokens, $0. Every request used the free contest API
+  on a free key.
+
+Full table, hand-check notes and the one failed run:
+[benchmarks/results/RESULTS.md](benchmarks/results/RESULTS.md). The raw model
+responses are committed in `benchmarks/results/recordings/`, so every number
+can be checked without calling the API.
+
+## How Savant is used
+
+`backend/app/context.py` builds one prompt from the selected snapshot. Each
+source document goes in whole, wrapped in a header with its ID, path and hash,
+and every line is numbered. The model must answer in a strict JSON schema where
+each finding cites source IDs and line ranges, and the scorer checks every
+citation against the real files. The 1M estates are about 1.06M prompt
+tokens and the 3M estate about 3.16M, sent as a single request with no
+chunking.
+
+All data here is generated. The estates use made-up names and documentation
+IP ranges, and the answer key is written separately and never shown to the
+model.
 
 ## Run the demo
 
@@ -49,11 +97,12 @@ and import a snapshot through `POST /api/snapshots/import`. See
 
 ### Regenerate the recorded bundle
 
-The exporter reads the generated Mereglass dataset, recordings and reports from
-the git-ignored `.brief/` directory and writes the committed bundle:
+Generate the Mereglass 1M estate, then export the committed bundle from the
+saved reports and recordings:
 
 ```bash
-python scripts/export_demo.py
+python -m datasets.generator.generate .brief/mereglass-1m --tier 1m --seed 1701
+python scripts/export_demo.py --reports benchmarks/results/reports --recordings benchmarks/results/recordings
 ```
 
 It keeps only the manifest, the parsed graph, each case question, the saved

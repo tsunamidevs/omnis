@@ -10,6 +10,7 @@ export function EvidenceDrawer({
   document,
   text,
   ranges,
+  excerptOnly,
   onSelectRange,
   onClose,
 }: {
@@ -17,6 +18,7 @@ export function EvidenceDrawer({
   document: SourceDocument | undefined;
   text: string | undefined;
   ranges: SourceRef[];
+  excerptOnly?: boolean;
   onSelectRange: (ref: SourceRef) => void;
   onClose: () => void;
 }) {
@@ -48,7 +50,14 @@ export function EvidenceDrawer({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="label">Evidence</span>
-              <MockTag label="SANITIZED FIXTURE" />
+              {excerptOnly ? (
+                <MockTag
+                  label="CITED EXCERPTS"
+                  title="Only the line ranges cited by the recorded run (with context) are bundled. Gaps are not part of the bundle."
+                />
+              ) : (
+                <MockTag label="SANITIZED FIXTURE" />
+              )}
               <span className="chip border-border-strong text-faint">
                 L{target.startLine}–{target.endLine}
               </span>

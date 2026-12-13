@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { BenchmarkCase, BenchmarkCell, BenchmarkMode, BenchmarkReport } from "../lib/types";
 import { formatDate, formatInt, formatLatency, formatPercent, formatTokens } from "../lib/format";
 import { MockTag, SectionTitle } from "./badges";
@@ -92,30 +93,67 @@ function CaseCard({ benchmarkCase, modes }: { benchmarkCase: BenchmarkCase; mode
   );
 }
 
-export function BenchmarkView({ report }: { report: BenchmarkReport }) {
-  const runCount = report.cases.reduce(
+export function BenchmarkView({
+  report,
+  reports,
+}: {
+  report: BenchmarkReport;
+  reports?: BenchmarkReport[];
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const all = reports && reports.length > 0 ? reports : [report];
+  const active = all.find((candidate) => candidate.reportId === selectedId) ?? all[0];
+  const runCount = active.cases.reduce(
     (sum, benchmarkCase) =>
       sum +
-      report.modes.filter((mode) => benchmarkCase.modes[mode.id]?.status === "run").length,
+      active.modes.filter((mode) => benchmarkCase.modes[mode.id]?.status === "run").length,
     0,
   );
-  const totalCount = report.cases.length * report.modes.length;
+  const totalCount = active.cases.length * active.modes.length;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
       <div className="border-b border-border bg-panel px-3 py-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2 className="text-xs font-semibold text-fg">Benchmark</h2>
-          <MockTag label="MOCK RESULTS" title="Illustrative fixture values. No measurement is claimed." />
-          <span className="chip border-border-strong text-faint">{report.modelId}</span>
-          <span className="mono text-2xs text-faint">{formatDate(report.createdAt)}</span>
+          {active.origin === "fixture" ? (
+            <MockTag label="MOCK RESULTS" title="Illustrative fixture values. No measurement is claimed." />
+          ) : (
+            <span
+              className="chip border-inferred/40 bg-inferred/10 text-inferred"
+              title="Scores read from saved benchmark reports of genuine model runs."
+            >
+              RECORDED RESULTS
+            </span>
+          )}
+          <span className="chip border-border-strong text-faint">{active.modelId}</span>
+          <span className="mono text-2xs text-faint">{formatDate(active.createdAt)}</span>
           <span className="ml-auto mono text-2xs text-muted">
             {runCount}/{totalCount} cells run
           </span>
         </div>
-        <p className="mt-1 max-w-[90ch] text-2xs leading-relaxed text-muted">{report.note}</p>
+        {all.length > 1 && (
+          <div className="mt-1.5 flex flex-wrap gap-1" role="group" aria-label="Benchmark reports">
+            {all.map((candidate) => (
+              <button
+                key={candidate.reportId}
+                type="button"
+                aria-pressed={candidate.reportId === active.reportId}
+                onClick={() => setSelectedId(candidate.reportId)}
+                className={`chip ${
+                  candidate.reportId === active.reportId
+                    ? "border-accent/60 bg-accent/10 text-accent"
+                    : "border-border-strong text-muted hover:border-accent hover:text-accent"
+                }`}
+              >
+                {candidate.reportId}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="mt-1 max-w-[90ch] text-2xs leading-relaxed text-muted">{active.note}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-          {report.modes.map((mode) => (
+          {active.modes.map((mode) => (
             <span key={mode.id} className="flex items-center gap-1 text-2xs text-muted" title={mode.description}>
               <ModeDot modeId={mode.id} />
               {mode.label}
@@ -138,7 +176,7 @@ export function BenchmarkView({ report }: { report: BenchmarkReport }) {
               <tr className="border-b border-border text-2xs uppercase tracking-wide text-faint">
                 <th className="px-3 py-1.5 font-medium">Case</th>
                 <th className="px-2 py-1.5 text-right font-medium">Corpus</th>
-                {report.modes.map((mode) => (
+                {active.modes.map((mode) => (
                   <th key={mode.id} className="px-2 py-1.5 text-right font-medium">
                     <span className="inline-flex items-center gap-1">
                       <ModeDot modeId={mode.id} />
@@ -149,7 +187,7 @@ export function BenchmarkView({ report }: { report: BenchmarkReport }) {
               </tr>
             </thead>
             <tbody>
-              {report.cases.map((benchmarkCase) => (
+              {active.cases.map((benchmarkCase) => (
                 <tr key={benchmarkCase.id} className="border-b border-border last:border-b-0 hover:bg-panel-2/40">
                   <td className="px-3 py-1.5">
                     <div className="text-2xs text-fg">{benchmarkCase.name}</div>
@@ -158,7 +196,7 @@ export function BenchmarkView({ report }: { report: BenchmarkReport }) {
                   <td className="mono px-2 py-1.5 text-right text-2xs text-muted">
                     {formatTokens(benchmarkCase.corpusTokens)}
                   </td>
-                  {report.modes.map((mode) => (
+                  {active.modes.map((mode) => (
                     <td key={mode.id} className="px-2 py-1.5 text-right">
                       <AccuracyCell cell={benchmarkCase.modes[mode.id]} />
                     </td>
@@ -171,12 +209,12 @@ export function BenchmarkView({ report }: { report: BenchmarkReport }) {
 
         <section>
           <div className="mb-1.5 flex items-center gap-2">
-            <SectionTitle title="Accuracy by case" count={report.cases.length} />
+            <SectionTitle title="Accuracy by case" count={active.cases.length} />
             <span className="text-[10px] text-faint">hatched = unrun</span>
           </div>
           <div className="grid gap-2 lg:grid-cols-2 xl:grid-cols-3">
-            {report.cases.map((benchmarkCase) => (
-              <CaseCard key={benchmarkCase.id} benchmarkCase={benchmarkCase} modes={report.modes} />
+            {active.cases.map((benchmarkCase) => (
+              <CaseCard key={benchmarkCase.id} benchmarkCase={benchmarkCase} modes={active.modes} />
             ))}
           </div>
         </section>
@@ -200,8 +238,8 @@ export function BenchmarkView({ report }: { report: BenchmarkReport }) {
                 </tr>
               </thead>
               <tbody>
-                {report.cases.flatMap((benchmarkCase) =>
-                  report.modes.map((mode) => {
+                {active.cases.flatMap((benchmarkCase) =>
+                  active.modes.map((mode) => {
                     const cell = benchmarkCase.modes[mode.id];
                     const unrun = !cell || cell.status === "unrun";
                     return (
@@ -241,9 +279,9 @@ export function BenchmarkView({ report }: { report: BenchmarkReport }) {
         </details>
 
         <p className="pb-2 text-[10px] leading-relaxed text-faint">
-          Percentages, corpus sizes, latencies and token counts in this view are
-          illustrative fixture values. A genuine full-context run is required
-          before claiming any measured result.
+          {active.origin === "fixture"
+            ? "Percentages, corpus sizes, latencies and token counts in this view are illustrative fixture values. A genuine full-context run is required before claiming any measured result."
+            : "Scores come from the saved evaluator reports of genuine model runs. Accuracy is the fraction of required facts recovered. Unrun cells have no result and are never shown as zero."}
         </p>
       </div>
     </div>

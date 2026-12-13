@@ -8,6 +8,14 @@ import {
   submitQuestion,
 } from "../lib/api";
 import { loadFixtureBundle } from "../lib/mock";
+import {
+  buildBenchmarkReports,
+  citedNodeIds,
+  findCase,
+  findRun,
+  toWorkspaceBundle,
+  type RecordedBundle,
+} from "../lib/recorded";
 import type {
   AnalysisMode,
   DataOrigin,
@@ -18,15 +26,17 @@ import type {
 import { BenchmarkView } from "./BenchmarkView";
 import { EvidenceDrawer } from "./EvidenceDrawer";
 import { GraphView } from "./GraphView";
+import { RecordedCompare } from "./RecordedCompare";
 import { RightPanel } from "./RightPanel";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { WhatIfView } from "./WhatIfView";
 
-type View = "graph" | "whatif" | "benchmark";
+type View = "graph" | "compare" | "whatif" | "benchmark";
 
 const VIEWS: { id: View; label: string; hint: string }[] = [
   { id: "graph", label: "Graph", hint: "Infrastructure map and evidence" },
+  { id: "compare", label: "Compare", hint: "Full context against the retrieval baseline" },
   { id: "whatif", label: "What-if", hint: "Deterministic impact estimate" },
   { id: "benchmark", label: "Benchmark", hint: "Paired comparison results" },
 ];
@@ -34,12 +44,16 @@ const VIEWS: { id: View; label: string; hint: string }[] = [
 const MODE_NOTICE: Record<AnalysisMode, string> = {
   mock: "Mock mode: deterministic fixtures. Nothing shown is model output.",
   recorded:
-    "Recorded mode: replays saved responses matched to corpus and question. Bundled data is synthetic.",
+    "Recorded mode: genuine saved responses are replayed and labelled. No model call is made.",
   live: "Live mode is off: it requires explicit approval and verified zero-cost access.",
 };
 
 export function AppShell() {
-  const [bundle, setBundle] = useState<WorkspaceBundle>(() => loadFixtureBundle());
+  const [mockBundle] = useState<WorkspaceBundle>(() => loadFixtureBundle());
+  const [bundle, setBundle] = useState<WorkspaceBundle>(mockBundle);
+  const [recorded, setRecorded] = useState<RecordedBundle | null>(null);
+  const [caseId, setCaseId] = useState<string | null>(null);
+  const [strategy, setStrategy] = useState<string>("full");
   const [origin, setOrigin] = useState<DataOrigin>("fixture");
   const [backendNote, setBackendNote] = useState("Checking the local backend…");
   const [mode, setMode] = useState<AnalysisMode>("mock");
@@ -52,25 +66,96 @@ export function AppShell() {
   const [evidence, setEvidence] = useState<SourceRef | null>(null);
   const [evidencePayloads, setEvidencePayloads] = useState<Record<string, SourcePayload>>({});
 
+  const showRecorded = useCallback(
+    (data: RecordedBundle, nextCaseId: string | null, nextStrategy: string) => {
+      const item = findCase(data, nextCaseId);
+      const run = findRun(item, nextStrategy);
+      const workspace = toWorkspaceBundle(data, item.id, run.strategy);
+      setBundle(workspace);
+      setCaseId(item.id);
+      setStrategy(run.strategy);
+      setQuestion(workspace.question.text);
+      const nodeIds = new Set(workspace.analysis.nodes.map((node) => node.id));
+      const focus =
+        run.result.findings
+          .flatMap((finding) => finding.affectedNodeIds)
+          .find((id) => nodeIds.has(id)) ??
+        workspace.analysis.nodes[0]?.id ??
+        null;
+      setSelectedNodeId(focus);
+      if (focus) setImpactRootId(focus);
+    },
+    [],
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     loadWorkspaceBundle(controller.signal).then((loaded) => {
       if (cancelled) return;
-      setBundle(loaded.bundle);
       setOrigin(loaded.origin);
       setBackendNote(loaded.note);
-      setQuestion(loaded.bundle.question.text);
+      if (loaded.recorded) {
+        setRecorded(loaded.recorded);
+        setMode("recorded");
+        const first = loaded.recorded.cases[0];
+        const preferred =
+          first.runs.find((run) => run.strategy === "full")?.strategy ?? first.runs[0].strategy;
+        showRecorded(loaded.recorded, first.id, preferred);
+      } else {
+        setBundle(loaded.bundle);
+        setQuestion(loaded.bundle.question.text);
+      }
     });
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, []);
+  }, [showRecorded]);
 
   const activeSnapshot =
     bundle.snapshots.find((snapshot) => snapshot.id === bundle.activeSnapshotId) ??
     bundle.snapshots[0];
+
+  const activeCase = recorded ? findCase(recorded, caseId) : null;
+  const activeRun = activeCase ? findRun(activeCase, strategy) : null;
+  const benchmarkReports = recorded ? buildBenchmarkReports(recorded) : null;
+
+  const changeMode = useCallback(
+    (next: AnalysisMode) => {
+      if (next === "live") return;
+      setMode(next);
+      if (next === "recorded" && recorded) {
+        showRecorded(recorded, caseId, strategy);
+      } else if (next === "mock") {
+        setBundle(mockBundle);
+        setQuestion(mockBundle.question.text);
+        setSelectedNodeId("sw-core-02");
+        setImpactRootId("sw-core-02");
+      }
+    },
+    [recorded, caseId, strategy, showRecorded, mockBundle],
+  );
+
+  const changeCase = useCallback(
+    (nextCaseId: string) => {
+      if (!recorded) return;
+      const item = findCase(recorded, nextCaseId);
+      const run = findRun(item, strategy);
+      setMode("recorded");
+      showRecorded(recorded, item.id, run.strategy);
+      setView("compare");
+    },
+    [recorded, strategy, showRecorded],
+  );
+
+  const changeStrategy = useCallback(
+    (nextStrategy: string) => {
+      if (!recorded) return;
+      showRecorded(recorded, caseId, nextStrategy);
+    },
+    [recorded, caseId, showRecorded],
+  );
 
   const openEvidence = useCallback(
     (ref: SourceRef) => {
@@ -125,7 +210,7 @@ export function AppShell() {
       setAskNote("Analysis updated from the local backend.");
     } else {
       setAskNote(
-        "No backend analysis available. The bundled mock result is shown; no model call was made.",
+        "No backend analysis available. The bundled result is shown; no model call was made.",
       );
     }
   }
@@ -161,7 +246,7 @@ export function AppShell() {
       <TopBar
         snapshot={activeSnapshot}
         mode={mode}
-        onModeChange={setMode}
+        onModeChange={changeMode}
         usage={bundle.contextUsage}
         origin={origin}
       />
@@ -230,6 +315,9 @@ export function AppShell() {
                   findings={bundle.analysis.findings}
                   sources={bundle.sources}
                   selectedNodeId={selectedNodeId}
+                  citedNodeIds={
+                    recorded && activeRun ? citedNodeIds(recorded, activeRun) : []
+                  }
                   onSelectNode={selectNode}
                   onOpenEvidence={openEvidence}
                   onWhatIf={(nodeId) => {
@@ -238,6 +326,22 @@ export function AppShell() {
                   }}
                 />
               )}
+              {view === "compare" &&
+                (recorded && activeCase ? (
+                  <RecordedCompare
+                    bundle={recorded}
+                    caseId={activeCase.id}
+                    strategy={activeRun?.strategy ?? strategy}
+                    onCaseChange={changeCase}
+                    onStrategyChange={changeStrategy}
+                    onOpenEvidence={openEvidence}
+                  />
+                ) : (
+                  <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-xs text-muted">
+                    The recorded bundle is not loaded. Use the Graph or Benchmark view,
+                    or start the dashboard from the repository root.
+                  </div>
+                ))}
               {view === "whatif" && (
                 <WhatIfView
                   analysis={bundle.analysis}
@@ -248,10 +352,15 @@ export function AppShell() {
                   onOpenEvidence={openEvidence}
                 />
               )}
-              {view === "benchmark" && <BenchmarkView report={bundle.benchmark} />}
+              {view === "benchmark" && (
+                <BenchmarkView
+                  report={bundle.benchmark}
+                  reports={mode === "recorded" ? benchmarkReports ?? undefined : undefined}
+                />
+              )}
             </main>
 
-            {view !== "benchmark" && (
+            {view !== "benchmark" && view !== "compare" && (
               <RightPanel
                 bundle={bundle}
                 mode={mode}
@@ -278,7 +387,13 @@ export function AppShell() {
         <span>no model call made in this view</span>
         <span className="ml-auto mono">{API_BASE}</span>
         <span>·</span>
-        <span>{origin === "backend" ? "backend" : "fixture fallback"}</span>
+        <span>
+          {mode === "recorded"
+            ? "recorded bundle"
+            : origin === "backend"
+              ? "backend"
+              : "fixture fallback"}
+        </span>
         <span>·</span>
         <span>{mode} mode</span>
         <span>·</span>
@@ -294,6 +409,7 @@ export function AppShell() {
             bundle.sourceTexts[evidence.sourceId]
           }
           ranges={evidenceRanges}
+          excerptOnly={mode === "recorded"}
           onSelectRange={setEvidence}
           onClose={() => setEvidence(null)}
         />

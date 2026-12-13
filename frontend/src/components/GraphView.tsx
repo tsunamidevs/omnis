@@ -41,6 +41,7 @@ export function GraphView({
   findings,
   sources,
   selectedNodeId,
+  citedNodeIds,
   onSelectNode,
   onOpenEvidence,
   onWhatIf,
@@ -49,12 +50,15 @@ export function GraphView({
   findings: Finding[];
   sources: SourceDocument[];
   selectedNodeId: string | null;
+  citedNodeIds?: string[];
   onSelectNode: (nodeId: string | null) => void;
   onOpenEvidence: (ref: SourceRef) => void;
   onWhatIf: (nodeId: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const [groupBySite, setGroupBySite] = useState(false);
+  // Large real graphs start collapsed by site; the toggle still overrides it.
+  const [groupOverride, setGroupOverride] = useState<boolean | null>(null);
+  const groupBySite = groupOverride ?? analysis.nodes.length > 200;
   const [siteFilter, setSiteFilter] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<SelectedEdgeInfo | null>(null);
 
@@ -162,8 +166,9 @@ export function GraphView({
             type="button"
             aria-pressed={groupBySite}
             onClick={() => {
-              setGroupBySite((current) => !current);
-              if (!groupBySite) setSiteFilter(null);
+              const next = !groupBySite;
+              setGroupOverride(next);
+              if (!next) setSiteFilter(null);
             }}
             className={`h-7 rounded-sm border px-2 text-2xs transition-colors ${
               groupBySite
@@ -190,10 +195,11 @@ export function GraphView({
           search={search}
           groupBySite={groupBySite}
           siteFilter={siteFilter}
+          citedNodeIds={citedNodeIds}
           onSelectNode={selectNode}
           onSelectEdge={setSelectedEdge}
           onDrillSite={(site) => {
-            setGroupBySite(true);
+            setGroupOverride(true);
             setSiteFilter(site);
             setSelectedEdge(null);
             onSelectNode(null);

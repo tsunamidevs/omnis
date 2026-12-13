@@ -111,7 +111,14 @@ export function RightPanel({
             <section className="space-y-2 p-3">
               <div className="flex items-center gap-1.5">
                 <span className="label">Question</span>
-                <MockTag />
+                {mode === "recorded" ? (
+                  <MockTag
+                    label="RECORDED"
+                    title="The answer is a saved model response replayed for this exact question and corpus."
+                  />
+                ) : (
+                  <MockTag />
+                )}
                 <span className="chip border-border-strong text-faint">{mode} mode</span>
               </div>
               <textarea
@@ -132,7 +139,9 @@ export function RightPanel({
                 <span className="text-2xs text-faint">
                   {mode === "live"
                     ? "Live mode is off."
-                    : "Runs locally or replays a fixture."}
+                    : mode === "recorded"
+                      ? "Replays the bundled saved response; no model call."
+                      : "Runs locally from a fixture."}
                 </span>
               </div>
               {askNote && (
@@ -143,7 +152,7 @@ export function RightPanel({
               <div className="rounded-sm border border-border bg-panel-2/60 p-2">
                 <div className="flex items-center gap-1.5">
                   <span className="label">Conclusion</span>
-                  <MockTag label="MOCK RESULT" />
+                  <MockTag label={mode === "recorded" ? "RECORDED RESULT" : "MOCK RESULT"} />
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-fg">{analysis.summary}</p>
                 <div className="mono mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-faint">

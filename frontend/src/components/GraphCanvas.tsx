@@ -37,6 +37,7 @@ interface InfraNodeData extends Record<string, unknown> {
   siteShort: string;
   findingCount: number;
   hasConflict: boolean;
+  cited: boolean;
   dimmed: boolean;
 }
 
@@ -47,6 +48,8 @@ interface SiteGroupData extends Record<string, unknown> {
   edgeCount: number;
   kinds: [string, number][];
   memberIds: string[];
+  findingCount: number;
+  citedCount: number;
   dimmed: boolean;
 }
 
@@ -116,7 +119,9 @@ function InfraNodeView({ data, selected }: NodeProps) {
       className={`relative flex w-[168px] flex-col justify-center rounded-sm border bg-panel px-2 py-1.5 transition-opacity ${
         selected
           ? "border-accent shadow-[0_0_0_1px_var(--accent)]"
-          : "border-border-strong"
+          : node.cited
+            ? "border-inferred shadow-[0_0_0_1px_var(--inferred)]"
+            : "border-border-strong"
       } ${node.dimmed ? "opacity-20" : ""}`}
     >
       <Handle type="target" position={Position.Left} />
@@ -134,6 +139,7 @@ function InfraNodeView({ data, selected }: NodeProps) {
       </div>
       <div className="mt-0.5 flex items-center justify-between gap-1 text-[9px] uppercase tracking-wide text-faint">
         <span className="truncate">{node.kind}</span>
+        {node.cited && <span className="shrink-0 text-inferred">cited</span>}
         <span className="shrink-0" title={node.siteName}>
           {node.siteShort}
         </span>
@@ -176,6 +182,20 @@ function SiteGroupView({ data, selected }: NodeProps) {
           </span>
         )}
       </div>
+      {(group.findingCount > 0 || group.citedCount > 0) && (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {group.findingCount > 0 && (
+            <span className="chip border-inferred/40 text-inferred">
+              {group.findingCount} finding{group.findingCount === 1 ? "" : "s"}
+            </span>
+          )}
+          {group.citedCount > 0 && (
+            <span className="chip border-observed/40 text-observed">
+              {group.citedCount} cited
+            </span>
+          )}
+        </div>
+      )}
       <div className="mt-1.5 text-2xs text-faint">click to drill in</div>
       <Handle type="source" position={Position.Right} />
     </div>
@@ -237,7 +257,7 @@ function buildGraph(
       nodes.push({
         id: groupId(site),
         type: "siteGroup",
-        position: { x: 60 + index * 360, y: 160 },
+        position: { x: 60 + (index % 4) * 360, y: 160 + Math.floor(index / 4) * 220 },
         data: {
           site,
           siteName: siteNameOf(members[0]),
@@ -245,6 +265,8 @@ function buildGraph(
           edgeCount: internalEdges.length,
           kinds: [...kindCounts.entries()].sort((a, b) => b[1] - a[1]),
           memberIds: [...memberIds],
+          findingCount: 0,
+          citedCount: 0,
           dimmed,
         } satisfies SiteGroupData,
       });
@@ -254,6 +276,12 @@ function buildGraph(
     const entries = siteFilter
       ? [...sites.entries()].filter(([site]) => site === siteFilter)
       : [...sites.entries()];
+    const visibleCount = entries.reduce((sum, [, members]) => sum + members.length, 0);
+    // A deterministic auto-layout: more columns as the drilled-in site grows,
+    // capped so a single node stays readable at the default zoom.
+    const columns = siteFilter
+      ? Math.min(7, Math.max(3, Math.ceil(Math.sqrt(visibleCount))))
+      : 3;
     entries.forEach(([, members], siteIndex) => {
       const sorted = [...members].sort((a, b) => {
         const rankA = KIND_RANK.indexOf(a.kind);
@@ -262,8 +290,8 @@ function buildGraph(
         return a.label.localeCompare(b.label);
       });
       sorted.forEach((member, index) => {
-        const column = index % 3;
-        const row = Math.floor(index / 3);
+        const column = index % columns;
+        const row = Math.floor(index / columns);
         const x = siteFilter
           ? 60 + column * 220
           : 40 + siteIndex * 560 + column * 188;
@@ -281,6 +309,7 @@ function buildGraph(
             siteShort: shortSiteName(siteNameOf(member)),
             findingCount: 0,
             hasConflict: false,
+            cited: false,
             dimmed,
           } satisfies InfraNodeData,
         });
@@ -416,6 +445,7 @@ function GraphCanvasInner({
   search,
   groupBySite,
   siteFilter,
+  citedNodeIds,
   onSelectNode,
   onSelectEdge,
   onDrillSite,
@@ -427,6 +457,7 @@ function GraphCanvasInner({
   search: string;
   groupBySite: boolean;
   siteFilter: string | null;
+  citedNodeIds?: string[];
   onSelectNode: (nodeId: string | null) => void;
   onSelectEdge: (edge: SelectedEdgeInfo | null) => void;
   onDrillSite: (site: string) => void;
@@ -463,9 +494,23 @@ function GraphCanvasInner({
     [analysis, groupBySite, siteFilter, selectedNodeId, selectedEdgeId, matchedIds],
   );
 
+  const cited = useMemo(() => new Set(citedNodeIds ?? []), [citedNodeIds]);
+
   const decoratedNodes = useMemo(
     () =>
       nodes.map((node) => {
+        if (node.type === "siteGroup") {
+          const group = node.data as unknown as SiteGroupData;
+          const members = new Set(group.memberIds);
+          const findingCount = findings.filter((finding) =>
+            finding.affectedNodeIds.some((id) => members.has(id)),
+          ).length;
+          const citedCount = group.memberIds.filter((id) => cited.has(id)).length;
+          return {
+            ...node,
+            data: { ...group, findingCount, citedCount },
+          };
+        }
         if (node.type !== "infra") return node;
         const data = node.data as unknown as InfraNodeData;
         const findingCount = findings.filter((finding) =>
@@ -479,10 +524,10 @@ function GraphCanvasInner({
         return {
           ...node,
           selected: node.id === selectedNodeId,
-          data: { ...data, findingCount, hasConflict },
+          data: { ...data, findingCount, hasConflict, cited: cited.has(node.id) },
         };
       }),
-    [nodes, findings, analysis.edges, selectedNodeId],
+    [nodes, findings, analysis.edges, selectedNodeId, cited],
   );
 
   return (
@@ -582,6 +627,7 @@ export function GraphCanvas(props: {
   search: string;
   groupBySite: boolean;
   siteFilter: string | null;
+  citedNodeIds?: string[];
   onSelectNode: (nodeId: string | null) => void;
   onSelectEdge: (edge: SelectedEdgeInfo | null) => void;
   onDrillSite: (site: string) => void;

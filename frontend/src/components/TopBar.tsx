@@ -97,7 +97,14 @@ export function TopBar({
 
       <div className="ml-auto flex items-center gap-3">
         <ContextMeter usage={usage} mode={mode} />
-        {origin === "fixture" ? (
+        {mode === "recorded" ? (
+          <span
+            className="chip border-inferred/40 bg-inferred/10 text-inferred"
+            title="Genuine saved model responses replayed from the committed bundle. No model call is made."
+          >
+            RECORDED REPLAY
+          </span>
+        ) : origin === "fixture" ? (
           <MockTag
             label="FIXTURE DATA"
             title="No backend is connected. All values come from bundled synthetic fixtures."

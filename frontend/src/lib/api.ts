@@ -1,4 +1,5 @@
 import { loadFixtureBundle } from "./mock";
+import { parseRecordedBundle, type RecordedBundle } from "./recorded";
 import type {
   AnalysisMode,
   AnalysisResult,
@@ -26,6 +27,8 @@ export interface LoadedBundle {
   origin: DataOrigin;
   note: string;
   backendReachable: boolean;
+  /** Present when the committed recorded bundle is served by the frontend. */
+  recorded?: RecordedBundle | null;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -37,6 +40,21 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T | null>
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       signal,
+      cache: "no-store",
+      headers: { accept: "application/json" },
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Same-origin request for the recorded bundle served by the Next.js app. */
+async function getSameOriginJson<T>(path: string): Promise<T | null> {
+  if (typeof fetch !== "function") return null;
+  try {
+    const response = await fetch(path, {
       cache: "no-store",
       headers: { accept: "application/json" },
     });
@@ -114,11 +132,13 @@ export async function loadWorkspaceBundle(
   const fixture = loadFixtureBundle();
   const snapshotId = fixture.activeSnapshotId;
 
-  const [manifest, graph, benchmarks] = await Promise.all([
+  const [manifest, graph, benchmarks, recordedRaw] = await Promise.all([
     getJson<unknown>(`/api/snapshots/${snapshotId}/manifest`, signal),
     getJson<unknown>(`/api/snapshots/${snapshotId}/graph`, signal),
     getJson<unknown>("/api/benchmarks", signal),
+    getSameOriginJson<unknown>("/api/recorded"),
   ]);
+  const recorded = parseRecordedBundle(recordedRaw);
 
   if (signal?.aborted) {
     return {
@@ -126,6 +146,7 @@ export async function loadWorkspaceBundle(
       origin: "fixture",
       note: "Bundled fixture (load cancelled).",
       backendReachable: false,
+      recorded,
     };
   }
 
@@ -138,8 +159,11 @@ export async function loadWorkspaceBundle(
     return {
       bundle: fixture,
       origin: "fixture",
-      note: "Backend not reachable on 127.0.0.1:8000; using the bundled fixture.",
+      note: recorded
+        ? "Recorded bundle loaded from the dashboard; the local backend is offline."
+        : "Backend not reachable on 127.0.0.1:8000; using the bundled fixture.",
       backendReachable: false,
+      recorded,
     };
   }
 
@@ -170,6 +194,7 @@ export async function loadWorkspaceBundle(
         ? "Loaded from the local backend."
         : `Local backend loaded partially (missing: ${missing.join(", ")}); fixture data fills the gaps.`,
     backendReachable: true,
+    recorded,
   };
 }
 

@@ -17,6 +17,8 @@ It produces:
   say so when the records cannot settle the question;
 - what-if impact for planned maintenance, traced through the graph.
 
+![Full context and retrieval answers to the same outage question, side by side](docs/media/compare.png)
+
 ## Does whole-estate context help? We measured it
 
 We ran 41 requests against SubQ Savant (`subq-savant-1.4`) over four

@@ -1,0 +1,3 @@
+:HL["/omnis/_next/static/chunks/0hpox_6v55s4q.css","style"]
+1:[["children",{"s":"__PAGE__","h":160}]]
+0:{"b":"ymDCei3Y9b4mZR6HpYw7l","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

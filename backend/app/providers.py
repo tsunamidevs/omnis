@@ -59,7 +59,10 @@ def replay(recordings: Path, prompt: Prompt, corpus: Corpus):
     if not file.is_file():
         raise ReplayUnavailable("No saved Savant response matches this exact question and corpus")
     data = json.loads(file.read_text(encoding="utf-8"))
-    if not isinstance(data.get("provenance"), dict) or not isinstance(data.get("responseText"), str):
+    if (
+        not isinstance(data, dict) or not isinstance(data.get("provenance"), dict)
+        or not isinstance(data.get("responseText"), str)
+    ):
         raise ReplayUnavailable("Saved response is incomplete or unavailable")
     original = data["provenance"]
     if any(original.get(key) != value for key, value in {

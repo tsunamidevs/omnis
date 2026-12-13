@@ -9,6 +9,13 @@ from pathlib import Path
 from backend.app.corpus import Corpus, estimate, make_source
 
 TIERS = {"smoke": 14_000, "128k": 128_000, "500k": 500_000, "1m": 1_000_000, "3m": 3_000_000}
+EVALUATION_VERSION = "1.1"
+MAINTENANCE_EDGES = [
+    ["container:press-proof", "datastore:kelp-pulse-a", "uses_storage"],
+    ["container:press-reader", "datastore:kelp-pulse-a", "uses_storage"],
+    ["container:press-reader", "datastore:kelp-pulse-b", "uses_storage"],
+    ["container:press-mirror", "datastore:kelp-pulse-a", "uses_storage"],
+]
 CURRENT = "mereglass-2026-12-12"
 HISTORICAL = "mereglass-2026-12-05"
 OBSERVED = {CURRENT: "2026-12-12T14:30:00Z", HISTORICAL: "2026-12-05T14:30:00Z"}
@@ -252,6 +259,7 @@ Shared inventory distinguishes the ingest and reviewer roles.
         "maintenance": {
             "rootCausePattern": None,
             "affectedNodeIds": ["container:press-proof"],
+            "edges": MAINTENANCE_EDGES,
             "facts": [
                 fact("proof", r"(?=.*press-proof)(?=.*(?:affect|depend|fail|unavailable|need))", press, pulse),
                 fact("reader", r"(?=.*press-reader)(?=.*(?:pulse-b|second|alternate|redundan))", press, pulse_log),
@@ -302,7 +310,7 @@ Shared inventory distinguishes the ingest and reviewer roles.
     (root / "questions.json").write_text(dumps(QUESTIONS), encoding="utf-8")
     (root / "dataset.json").write_text(dumps({"seed": seed, "tier": tier}), encoding="utf-8")
     (root / "evaluator" / "answer-key.json").write_text(
-        dumps({"evaluationVersion": "1.0", "cases": key}), encoding="utf-8",
+        dumps({"evaluationVersion": EVALUATION_VERSION, "cases": key}), encoding="utf-8",
     )
     return manifests
 

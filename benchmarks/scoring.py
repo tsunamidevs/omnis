@@ -39,6 +39,8 @@ def score(result: AnalysisResult, key: dict) -> dict:
         "facts": facts, "requiredFactsRecovered": sum(facts.values()) / len(facts),
         "affectedServicePrecision": len(shared_nodes) / len(actual_nodes) if actual_nodes else float(not expected_nodes),
         "affectedServiceRecall": len(shared_nodes) / len(expected_nodes) if expected_nodes else float(not actual_nodes),
+        "requiredEdgePrecision": (len(actual_edges & expected_edges) / len(actual_edges) if actual_edges else 0.0)
+        if expected_edges else None,
         "requiredEdgeRecall": len(actual_edges & expected_edges) / len(expected_edges) if expected_edges else None,
         "citationValidity": 1.0 if citations else None, "citationCount": len(citations),
         "expectedEvidenceCoverage": sum(supported.values()) / len(supported), "evidenceByFact": supported,

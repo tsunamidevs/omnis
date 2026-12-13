@@ -33,7 +33,7 @@ provider mode, settings, hashes and status. Citation validity verifies source
 IDs and supplied line ranges. Expected-evidence coverage measures whether
 required source ranges were cited. Human inspection is needed to establish
 entailment. The scorer considers case-specific text patterns, exact affected
-node IDs, and abstention language. Review text-pattern misses and unsupported
+node and dependency IDs, and abstention language. Review text-pattern misses and unsupported
 claims manually before making comparative claims.
 
 ## Live and recorded operation

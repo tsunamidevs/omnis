@@ -1,5 +1,6 @@
 import re
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -67,7 +68,7 @@ def relevant(corpus: Corpus, question: str):
     ))[:64]
     if not terms:
         return iter(pieces)
-    with sqlite3.connect(":memory:") as index:
+    with closing(sqlite3.connect(":memory:")) as index:
         index.execute(
             "CREATE VIRTUAL TABLE chunk USING fts5(path, body, tokenize='unicode61')"
         )

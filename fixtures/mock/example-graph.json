@@ -1,0 +1,46 @@
+{
+  "nodes": [
+    {
+      "id": "app:restore-check",
+      "kind": "application",
+      "label": "Restore Check",
+      "attributes": {},
+      "evidence": [
+        {
+          "sourceId": "src-example",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "datastore:vault",
+      "kind": "datastore",
+      "label": "Vault",
+      "attributes": {},
+      "evidence": [
+        {
+          "sourceId": "src-example",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:restore-vault",
+      "from": "app:restore-check",
+      "to": "datastore:vault",
+      "kind": "uses_storage",
+      "status": "observed",
+      "evidence": [
+        {
+          "sourceId": "src-example",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    }
+  ]
+}

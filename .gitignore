@@ -1,0 +1,8 @@
+.brief/
+.venv/
+node_modules/
+__pycache__/
+.next/
+*.pyc
+.env
+benchmarks/results/raw-private/

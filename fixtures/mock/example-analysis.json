@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "1.0",
+  "snapshotIds": [
+    "example"
+  ],
+  "summary": "Restore Check relies on the Vault datastore.",
+  "findings": [
+    {
+      "id": "vault-dependency",
+      "statement": "The service definition lists Vault as a storage prerequisite.",
+      "status": "observed",
+      "evidence": [
+        {
+          "sourceId": "src-example",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ],
+      "affectedNodeIds": [
+        "app:restore-check"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "app:restore-check",
+      "kind": "application",
+      "label": "Restore Check",
+      "attributes": {},
+      "evidence": [
+        {
+          "sourceId": "src-example",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "id": "datastore:vault",
+      "kind": "datastore",
+      "label": "Vault",
+      "attributes": {},
+      "evidence": [
+        {
+          "sourceId": "src-example",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:restore-vault",
+      "from": "app:restore-check",
+      "to": "datastore:vault",
+      "kind": "uses_storage",
+      "status": "observed",
+      "evidence": [
+        {
+          "sourceId": "src-example",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    }
+  ],
+  "alternatives": [],
+  "missingEvidence": [
+    "Datastore health at the time of failure."
+  ]
+}

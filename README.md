@@ -54,6 +54,8 @@ All data here is generated. The estates use made-up names and documentation
 IP ranges, and the answer key is written separately and never shown to the
 model.
 
+**Try it in the browser:** <https://tsunamidevs.github.io/omnis/>. It is a static copy of the dashboard that replays the saved runs and makes no model calls.
+
 ## Run the demo
 
 You need Node.js 20 or newer. No backend, model access or API key is required:
@@ -66,6 +68,9 @@ npm run dev
 ```
 
 Open <http://localhost:3000>.
+
+`npm run build:static` writes the same dashboard as plain files to `frontend/out/`
+(set `NEXT_PUBLIC_BASE_PATH` when it is served from a subpath, for example `/omnis`).
 
 - **Recorded** is the default mode. The dashboard reads
   `fixtures/recorded/bundle.json` through its own `/api/recorded` route and

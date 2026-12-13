@@ -316,7 +316,9 @@ export function AppShell() {
                   sources={bundle.sources}
                   selectedNodeId={selectedNodeId}
                   citedNodeIds={
-                    recorded && activeRun ? citedNodeIds(recorded, activeRun) : []
+                    mode === "recorded" && recorded && activeRun
+                      ? citedNodeIds(recorded, activeRun)
+                      : []
                   }
                   onSelectNode={selectNode}
                   onOpenEvidence={openEvidence}
@@ -327,7 +329,7 @@ export function AppShell() {
                 />
               )}
               {view === "compare" &&
-                (recorded && activeCase ? (
+                (mode === "recorded" && recorded && activeCase ? (
                   <RecordedCompare
                     bundle={recorded}
                     caseId={activeCase.id}
@@ -338,8 +340,9 @@ export function AppShell() {
                   />
                 ) : (
                   <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-xs text-muted">
-                    The recorded bundle is not loaded. Use the Graph or Benchmark view,
-                    or start the dashboard from the repository root.
+                    {recorded
+                      ? "Mock mode is active. Switch to Recorded to compare the saved runs."
+                      : "The recorded bundle is not loaded. Use the Graph or Benchmark view, or start the dashboard from the repository root."}
                   </div>
                 ))}
               {view === "whatif" && (

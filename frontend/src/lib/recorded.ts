@@ -353,6 +353,7 @@ export function buildBenchmarkReports(bundle: RecordedBundle): BenchmarkReport[]
         if (!run || run.status !== "ok" || !run.scores) {
           modes[mode.id] = {
             status: "unrun",
+            errored: run?.status === "error",
             note: run?.error ?? run?.status ?? "no run recorded",
           };
           continue;
@@ -365,6 +366,9 @@ export function buildBenchmarkReports(bundle: RecordedBundle): BenchmarkReport[]
           latencyMs: run.provenance?.elapsedMs ?? undefined,
           inputTokens: usage?.prompt_tokens,
           outputTokens: usage?.completion_tokens,
+          rootCauseCorrect:
+            typeof run.scores.rootCauseCorrect === "boolean" ? run.scores.rootCauseCorrect : null,
+          evidenceCoverage: number(run.scores.expectedEvidenceCoverage),
           note:
             run.scores.rootCauseCorrect === true
               ? "root cause matched"
@@ -385,6 +389,12 @@ export function buildBenchmarkReports(bundle: RecordedBundle): BenchmarkReport[]
     });
     const requestedAt = report.runs.find((run) => run.provenance?.requestedAt)?.provenance?.requestedAt;
     const origin: DataOrigin = "backend";
+    const scorerVersion = report.runs
+      .map((run) => run.scores?.scorerVersion)
+      .find((value): value is string => typeof value === "string");
+    const versionLabel = scorerVersion
+      ? `answer key ${report.evaluationVersion ?? "?"} · scorer ${scorerVersion}`
+      : `evaluation ${report.evaluationVersion ?? "?"}`;
     return {
       reportId: report.reportId,
       createdAt: requestedAt ?? "",
@@ -392,9 +402,11 @@ export function buildBenchmarkReports(bundle: RecordedBundle): BenchmarkReport[]
       origin,
       modes: MODES,
       cases,
+      evaluationVersion: report.evaluationVersion,
+      scorerVersion,
       note: `${report.providerMode ?? "recorded"} runs · seed ${report.seed ?? "?"} · ${
         report.tier ?? "?"
-      } tier · evaluation ${report.evaluationVersion ?? "?"}. Scores are read from the saved report; unrun cells have no result.`,
+      } tier · ${versionLabel}. Scores are read from the saved report; unrun cells have no result.`,
     };
   });
 }

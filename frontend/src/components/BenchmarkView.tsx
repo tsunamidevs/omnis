@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import {
+  summarizeBenchmarkReports,
+  type CaseSummaryCell,
+} from "../lib/benchmarkSummary";
 import type { BenchmarkCase, BenchmarkCell, BenchmarkMode, BenchmarkReport } from "../lib/types";
 import { formatDate, formatInt, formatLatency, formatPercent, formatTokens } from "../lib/format";
 import { MockTag, SectionTitle } from "./badges";
@@ -34,6 +38,42 @@ function AccuracyCell({ cell }: { cell: BenchmarkCell | undefined }) {
   }
   return (
     <span className="mono text-2xs text-fg">{formatPercent(cell.accuracy)}</span>
+  );
+}
+
+function SummaryCell({ cell }: { cell: CaseSummaryCell | undefined }) {
+  if (!cell || cell.attempted === 0) {
+    return (
+      <span
+        className="hatch inline-flex min-w-[3.2rem] items-center justify-center rounded-sm border border-border px-1 py-0.5 text-[10px] text-faint"
+        title="No result was recorded. This is not zero."
+      >
+        unrun
+      </span>
+    );
+  }
+  return (
+    <div className="space-y-0.5">
+      <div className="mono text-2xs text-fg">
+        {cell.completed}/{cell.attempted}
+        {cell.errors > 0 && (
+          <span className="text-conflicting">
+            {" "}
+            · {cell.errors} error{cell.errors === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+      <div className="mono text-[10px] text-muted">
+        {cell.evidenceCoverageMean !== null
+          ? `evidence ${formatPercent(cell.evidenceCoverageMean)}`
+          : "evidence —"}
+      </div>
+      {cell.rootCauseScored > 0 && (
+        <div className="mono text-[10px] text-muted">
+          root cause {cell.rootCauseCorrect}/{cell.rootCauseScored}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -110,6 +150,8 @@ export function BenchmarkView({
     0,
   );
   const totalCount = active.cases.length * active.modes.length;
+  const summary =
+    reports && reports.length > 1 ? summarizeBenchmarkReports(all) : null;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
@@ -132,25 +174,6 @@ export function BenchmarkView({
             {runCount}/{totalCount} cells run
           </span>
         </div>
-        {all.length > 1 && (
-          <div className="mt-1.5 flex flex-wrap gap-1" role="group" aria-label="Benchmark reports">
-            {all.map((candidate) => (
-              <button
-                key={candidate.reportId}
-                type="button"
-                aria-pressed={candidate.reportId === active.reportId}
-                onClick={() => setSelectedId(candidate.reportId)}
-                className={`chip ${
-                  candidate.reportId === active.reportId
-                    ? "border-accent/60 bg-accent/10 text-accent"
-                    : "border-border-strong text-muted hover:border-accent hover:text-accent"
-                }`}
-              >
-                {candidate.reportId}
-              </button>
-            ))}
-          </div>
-        )}
         <p className="mt-1 max-w-[90ch] text-2xs leading-relaxed text-muted">{active.note}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {active.modes.map((mode) => (
@@ -163,6 +186,88 @@ export function BenchmarkView({
       </div>
 
       <div className="space-y-3 p-3">
+        {summary && (
+          <section className="overflow-x-auto rounded-sm border border-border bg-panel">
+            <div className="border-b border-border px-3 py-2">
+              <SectionTitle title="Across all estates" count={summary.rows.length} />
+              <p className="mt-0.5 text-[10px] text-faint">
+                Every loaded report, grouped by case and strategy. A hatched cell was
+                never run and is not zero.
+              </p>
+            </div>
+            <table className="w-full min-w-[620px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-border text-2xs uppercase tracking-wide text-faint">
+                  <th className="px-3 py-1.5 font-medium">Case</th>
+                  {summary.strategies.map((strategy) => (
+                    <th key={strategy.id} className="px-2 py-1.5 text-right font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        <ModeDot modeId={strategy.id} />
+                        {strategy.shortLabel}
+                      </span>
+                      <span className="mt-0.5 block font-normal normal-case tracking-normal text-[9px] text-faint">
+                        median{" "}
+                        {strategy.medianPromptTokens !== null
+                          ? formatTokens(strategy.medianPromptTokens)
+                          : "—"}{" "}
+                        input
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {summary.rows.map((row) => (
+                  <tr
+                    key={row.caseId}
+                    className="border-b border-border last:border-b-0 hover:bg-panel-2/40"
+                  >
+                    <td className="px-3 py-1.5">
+                      <div className="text-2xs text-fg">{row.caseName}</div>
+                      <div className="mono text-[9px] text-faint">{row.caseId}</div>
+                    </td>
+                    {summary.strategies.map((strategy) => (
+                      <td key={strategy.id} className="px-2 py-1.5 text-right align-top">
+                        <SummaryCell cell={row.cells[strategy.id]} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="border-t border-border px-3 py-2 text-[10px] leading-relaxed text-faint">
+              Automatic scorer. Text-pattern checks miss some correct wordings; see
+              benchmarks/results/RESULTS.md for the hand-checked counts.
+            </p>
+          </section>
+        )}
+
+        {all.length > 1 && (
+          <section>
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+              <SectionTitle title="Single report" />
+              <span className="text-[10px] text-faint">{active.reportId}</span>
+            </div>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Benchmark reports">
+              {all.map((candidate) => (
+                <button
+                  key={candidate.reportId}
+                  type="button"
+                  aria-pressed={candidate.reportId === active.reportId}
+                  onClick={() => setSelectedId(candidate.reportId)}
+                  className={`chip ${
+                    candidate.reportId === active.reportId
+                      ? "border-accent/60 bg-accent/10 text-accent"
+                      : "border-border-strong text-muted hover:border-accent hover:text-accent"
+                  }`}
+                >
+                  {candidate.reportId}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className="overflow-x-auto rounded-sm border border-border bg-panel">
           <div className="border-b border-border px-3 py-2">
             <SectionTitle title="Paired results · accuracy" />

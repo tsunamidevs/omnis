@@ -174,6 +174,12 @@ export interface BenchmarkCell {
   inputTokens?: number;
   outputTokens?: number;
   note?: string;
+  /** Automatic-scorer root-cause verdict; null when the case has no single root cause. */
+  rootCauseCorrect?: boolean | null;
+  /** 0..1 fraction of the expected evidence that the answer cited. */
+  evidenceCoverage?: number;
+  /** A run was attempted and failed, as opposed to never being run. */
+  errored?: boolean;
 }
 
 export interface BenchmarkMode {
@@ -200,6 +206,10 @@ export interface BenchmarkReport {
   modes: BenchmarkMode[];
   cases: BenchmarkCase[];
   note: string;
+  /** Version of the answer key the runs were scored against. */
+  evaluationVersion?: string;
+  /** Version of the automatic scorer, when the saved scores recorded one. */
+  scorerVersion?: string;
 }
 
 export interface WorkspaceBundle {

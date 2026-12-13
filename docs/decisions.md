@@ -4,3 +4,11 @@
   and fixture examples are versioned together.
 - The web API supports mock and exact recorded replay. Live inference is
   available through the explicitly authorized benchmark CLI.
+
+## Scorer 1.2: affected systems matched by name
+
+The first live run showed both strategies naming the right affected system with a different kind prefix
+than the evaluator's key (`service:quill-verifier` against `container:quill-verifier`). The model never sees
+the key's prefixes, so precision and recall of affected systems are now computed on the name after the
+prefix. The strict ID match is still reported as `affectedServicePrecisionStrict` / `affectedServiceRecallStrict`.
+The change applies to every strategy alike; saved responses are untouched and all reports are re-scored from them.

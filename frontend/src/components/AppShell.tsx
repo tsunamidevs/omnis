@@ -58,6 +58,12 @@ export function AppShell() {
   const [backendNote, setBackendNote] = useState("Checking the local backend…");
   const [mode, setMode] = useState<AnalysisMode>("mock");
   const [view, setView] = useState<View>("graph");
+
+  // Allow links such as /?view=compare to open a specific tab.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("view");
+    if (VIEWS.some((item) => item.id === requested)) setView(requested as View);
+  }, []);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>("sw-core-02");
   const [impactRootId, setImpactRootId] = useState("sw-core-02");
   const [question, setQuestion] = useState(bundle.question.text);

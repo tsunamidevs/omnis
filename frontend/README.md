@@ -25,13 +25,19 @@ npm run check:fixtures  # validates mock citations, edge endpoints and ids
 
 ## Backend
 
-The API client in `src/lib/api.ts` talks to `http://127.0.0.1:8000` when the
-FastAPI backend is running (override with `NEXT_PUBLIC_API_BASE`). Every call
-falls back to the bundled fixture, so the dashboard works offline. Endpoint
-shapes follow section 6 of the product brief and are provisional until
-`docs/contracts.md` and the shared schemas land; when they do, replace
-`src/lib/types.ts` field definitions and point `src/lib/mock.ts` at
-`fixtures/mock/example-analysis.json` and `example-graph.json`.
+`docs/contracts.md` is the shared API contract. The API client in
+`src/lib/api.ts` follows it: `http://127.0.0.1:8000` by default (override with
+`NEXT_PUBLIC_API_BASE`), manifest and graph reads, numbered source lines from
+`/api/sources/{id}`, and the `AnalysisRun` wrapper around analysis results.
+Every call falls back to the bundled fixture, so the dashboard works offline.
+
+`fixtures/mock/` contains the minimal shared contract examples (two nodes, one
+source). The richer demo bundle under `frontend/mock/` remains in use because it
+also supplies the workspace, timeline, dependency paths and benchmark
+presentation data that the shared examples do not. `src/lib/contract.test.ts`
+checks type compatibility whenever the shared files are present. The benchmark
+view still uses its own presentation fixture; the backend `BenchmarkReport`
+shape (`runs`, `scores`) is not mapped yet.
 
 The frontend never calls a model API. Live inference is disabled in the UI.
 

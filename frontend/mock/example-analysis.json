@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "omnis.analysis/1",
+  "schemaVersion": "1.0",
   "snapshotIds": ["snap-2026-12-11"],
   "summary": "A storage-path interruption on sw-core-02 during the 01:30-03:00 maintenance window best explains the failed nightly database backup. The evidence is consistent but not conclusive: NAS reachability recovered when the window ended, yet no port counters from the window were captured.",
   "findings": [

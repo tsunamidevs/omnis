@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "omnis.graph/1",
+  "schemaVersion": "1.0",
   "snapshotIds": ["snap-2026-12-11"],
   "nodes": [
     {
@@ -426,7 +426,7 @@
       "from": "sw-core-01",
       "to": "sw-edge-01",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -442,7 +442,7 @@
       "from": "pve-01",
       "to": "vlan-10",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -450,7 +450,7 @@
       "from": "pve-02",
       "to": "vlan-10",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -458,7 +458,7 @@
       "from": "pve-02",
       "to": "sw-core-01",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -482,7 +482,7 @@
       "from": "app-payments",
       "to": "vm-app-01",
       "kind": "runs_on",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -490,7 +490,7 @@
       "from": "vm-app-01",
       "to": "pve-01",
       "kind": "runs_on",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -515,7 +515,7 @@
       "from": "vm-db-01",
       "to": "san-01",
       "kind": "uses_storage",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -548,7 +548,7 @@
       "from": "pbs-02",
       "to": "sw-vault-01",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -556,7 +556,7 @@
       "from": "sw-vault-01",
       "to": "sw-edge-01",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -564,7 +564,7 @@
       "from": "sw-plant-01",
       "to": "sw-core-01",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -572,7 +572,7 @@
       "from": "ct-monitor",
       "to": "pve-02",
       "kind": "runs_on",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -598,7 +598,7 @@
       "from": "vlan-40",
       "to": "sw-plant-01",
       "kind": "member_of",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     },
     {
@@ -618,7 +618,7 @@
       "from": "ct-monitor",
       "to": "vlan-40",
       "kind": "connected_to",
-      "status": "observed",
+      "status": "inferred",
       "evidence": []
     }
   ]

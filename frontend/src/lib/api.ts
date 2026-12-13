@@ -173,28 +173,44 @@ export async function loadWorkspaceBundle(
   };
 }
 
-/** Loads one source document, falling back to the bundled text. */
+/**
+ * Loads one source document, falling back to the bundled text. The contract
+ * returns `{document, lines: [{lineNumber, text}]}`; a plain `text` field is
+ * also accepted for older shapes.
+ */
 export async function fetchSourcePayload(
   sourceId: string,
   fallback: SourcePayload | null,
 ): Promise<SourcePayload | null> {
   const result = await getJson<unknown>(`/api/sources/${sourceId}`);
-  if (
-    isObject(result) &&
-    typeof result.text === "string" &&
-    isObject(result.document)
-  ) {
-    return {
-      document: result.document as unknown as SourceDocument,
-      text: result.text,
-    };
+  if (isObject(result) && isObject(result.document)) {
+    const document = result.document as unknown as SourceDocument;
+    if (typeof result.text === "string") {
+      return { document, text: result.text };
+    }
+    if (Array.isArray(result.lines)) {
+      const byLine = new Map<number, string>();
+      for (const line of result.lines) {
+        if (!isObject(line)) continue;
+        const lineNumber = Number(line.lineNumber);
+        if (Number.isInteger(lineNumber) && lineNumber > 0) {
+          byLine.set(lineNumber, String(line.text ?? ""));
+        }
+      }
+      const maxLine = Math.max(0, ...byLine.keys());
+      const text = Array.from({ length: maxLine }, (_, index) =>
+        byLine.get(index + 1) ?? "",
+      ).join("\n");
+      return { document, text };
+    }
   }
   return fallback;
 }
 
 /**
  * Submits a question in mock or recorded mode. Live inference is intentionally
- * not reachable from the frontend.
+ * not reachable from the frontend. The API returns an AnalysisRun
+ * (`{id, result, provenance}`); the result is unwrapped here.
  */
 export async function submitQuestion(
   question: string,
@@ -203,12 +219,16 @@ export async function submitQuestion(
 ): Promise<AnalysisResult | null> {
   if (mode === "live") return null;
   const response = await postJson<unknown>("/api/analyses", {
+    snapshotIds: [snapshotId],
     question,
-    snapshotId,
     mode,
   });
-  if (isObject(response) && Array.isArray(response.findings)) {
-    return response as unknown as AnalysisResult;
+  const candidate =
+    isObject(response) && isObject(response.result)
+      ? response.result
+      : response;
+  if (isObject(candidate) && Array.isArray(candidate.findings)) {
+    return candidate as unknown as AnalysisResult;
   }
   return null;
 }

@@ -59,11 +59,23 @@ graph.edges.forEach((edge) => {
   if (!["observed", "inferred", "conflicting"].includes(edge.status)) {
     errors.push(`edge ${edge.id}: invalid status ${edge.status}`);
   }
+  if (
+    (edge.status === "observed" || edge.status === "conflicting") &&
+    edge.evidence.length === 0
+  ) {
+    errors.push(`edge ${edge.id}: ${edge.status} edge needs evidence`);
+  }
 });
 analysis.findings.forEach((finding) => {
   finding.evidence.forEach((ref) => checkRef(ref, `finding ${finding.id}`));
   finding.affectedNodeIds.forEach((id) => checkNodeId(id, `finding ${finding.id}`));
+  if (finding.status === "observed" && finding.evidence.length === 0) {
+    errors.push(`finding ${finding.id}: observed finding needs evidence`);
+  }
 });
+if (analysis.schemaVersion !== "1.0") {
+  errors.push(`analysis schemaVersion must be 1.0, got ${analysis.schemaVersion}`);
+}
 workspace.timeline.forEach((event) => {
   event.evidence.forEach((ref) => checkRef(ref, `timeline ${event.id}`));
   event.nodeIds.forEach((id) => checkNodeId(id, `timeline ${event.id}`));

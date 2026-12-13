@@ -350,7 +350,7 @@ def facility(rng, index: int, day: date, historical: bool = False) -> dict[str, 
             stamp = f"{event_day}T{hour:02}:{minute:02}:{second:02}Z"
             events.append(
                 f"{stamp} {service} run={counter:04} {tasks}={done}/{queued}"
-                f" {hits}={rng.randint(1, done)} {missing}={queued - done}"
+                f" {hits}={rng.randint(0, done)} {missing}={queued - done}"
                 f" stage={readiness} duration_ms={rng.randint(210, 4800)}"
             )
             if hour in (9, 13, 17):

@@ -29,7 +29,8 @@ PRIVATE_KEY = re.compile(
 )
 SECRET = re.compile(
     r'''(?im)(\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|token)'''
-    r'''["']?\s*[:=]\s*|^authorization:\s*(?:bearer|basic)\s+)([^\r\n]+)'''
+    r'''["']?[ \t]*[:=][ \t]*|^authorization:[ \t]*(?:bearer|basic)[ \t]+)'''
+    r'''("(?:\\.|[^"\r\n\\])*"|'[^'\r\n]*'|[^,\r\n}\]#&]+)'''
 )
 URI_PASSWORD = re.compile(r"(?<=://)([^/\s:@]+):([^/\s@]+)@")
 
@@ -78,11 +79,19 @@ def normalize(data: bytes, path: str) -> str:
     if any(value < 32 and value not in (9, 10, 13) for value in data):
         raise ImportProblem(f"{path}: contains binary control characters")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
-    text = PRIVATE_KEY.sub(
-        lambda match: "\n".join("[redacted key]" for _ in match[0].split("\n")),
-        text,
-    )
-    text = SECRET.sub(r"\1[redacted]", text)
+    def redact_key(match):
+        return "\n".join("[redacted key]" if line else "" for line in match[0].split("\n"))
+
+    def redact_assignment(match):
+        prefix, value = match.groups()
+        if value.startswith(('"', "'")):
+            return prefix + value[0] + "[redacted]" + value[0]
+        if '"' in prefix:
+            return prefix + '"[redacted]"'
+        return prefix + "[redacted]"
+
+    text = PRIVATE_KEY.sub(redact_key, text)
+    text = SECRET.sub(redact_assignment, text)
     return URI_PASSWORD.sub(r"\1:[redacted]@", text)
 
 
@@ -168,7 +177,8 @@ class Corpus:
 def check_relative(path: str) -> None:
     if (
         "\\" in path or PureWindowsPath(path).drive or PurePosixPath(path).is_absolute()
-        or any(part in ("", ".", "..", ".brief", "evaluator") for part in path.split("/"))
+        or any(part.casefold() in ("", ".", "..", ".brief", "evaluator", "answer-key.json")
+               for part in path.split("/"))
         or any(character in path for character in ':*?"<>|\0')
         or any(PureWindowsPath(part).is_reserved() or part.endswith((" ", "."))
                for part in path.split("/"))
@@ -210,7 +220,8 @@ def archive_members(path: Path):
             if len(archive.infolist()) > MAX_FILES * 2:
                 raise ImportProblem("ZIP contains too many entries")
             for item in archive.infolist():
-                relative = item.filename.removesuffix("/") if item.is_dir() else item.filename
+                raw_name = item.orig_filename
+                relative = raw_name.removesuffix("/") if item.is_dir() else raw_name
                 check_relative(relative)
                 file_type = stat.S_IFMT(item.external_attr >> 16)
                 if file_type not in (0, stat.S_IFREG, stat.S_IFDIR):

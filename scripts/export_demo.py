@@ -263,6 +263,8 @@ def build_bundle(dataset: Path, reports_dir: Path, recordings_dir: Path) -> dict
 
     report_summaries = []
     for report in reports:
+        if report.get("providerMode") not in {"live", "recorded"} or not report["runs"]:
+            continue
         report_summaries.append({
             "reportId": report["reportId"],
             "seed": report.get("seed"),

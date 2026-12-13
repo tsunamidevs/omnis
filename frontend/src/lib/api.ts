@@ -22,6 +22,10 @@ import type {
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000";
 
+/** Set when the dashboard is built as a static site: no backend calls at all. */
+export const STATIC_SITE = process.env.NEXT_PUBLIC_STATIC_SITE === "1";
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export interface LoadedBundle {
   bundle: WorkspaceBundle;
   origin: DataOrigin;
@@ -36,7 +40,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T | null> {
-  if (typeof fetch !== "function") return null;
+  if (STATIC_SITE || typeof fetch !== "function") return null;
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       signal,
@@ -66,7 +70,7 @@ async function getSameOriginJson<T>(path: string): Promise<T | null> {
 }
 
 async function postJson<T>(path: string, body: unknown): Promise<T | null> {
-  if (typeof fetch !== "function") return null;
+  if (STATIC_SITE || typeof fetch !== "function") return null;
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       method: "POST",
@@ -136,7 +140,9 @@ export async function loadWorkspaceBundle(
     getJson<unknown>(`/api/snapshots/${snapshotId}/manifest`, signal),
     getJson<unknown>(`/api/snapshots/${snapshotId}/graph`, signal),
     getJson<unknown>("/api/benchmarks", signal),
-    getSameOriginJson<unknown>("/api/recorded"),
+    getSameOriginJson<unknown>(
+      STATIC_SITE ? `${BASE_PATH}/recorded/bundle.json` : "/api/recorded",
+    ),
   ]);
   const recorded = parseRecordedBundle(recordedRaw);
 
@@ -160,7 +166,9 @@ export async function loadWorkspaceBundle(
       bundle: fixture,
       origin: "fixture",
       note: recorded
-        ? "Recorded bundle loaded from the dashboard; the local backend is offline."
+        ? STATIC_SITE
+          ? "Static demo: recorded runs only, no backend and no model calls."
+          : "Recorded bundle loaded from the dashboard; the local backend is offline."
         : "Backend not reachable on 127.0.0.1:8000; using the bundled fixture.",
       backendReachable: false,
       recorded,

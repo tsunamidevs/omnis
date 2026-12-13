@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   API_BASE,
+  STATIC_SITE,
   fetchSourcePayload,
   loadWorkspaceBundle,
   submitQuestion,
@@ -273,9 +274,13 @@ export function AppShell() {
             })
           }
           origin={origin}
-          apiNote={`${API_BASE.replace(/^https?:\/\//, "")} · ${
-            origin === "backend" ? "connected" : "offline fallback"
-          }`}
+          apiNote={
+            STATIC_SITE
+              ? "static demo · no backend"
+              : `${API_BASE.replace(/^https?:\/\//, "")} · ${
+                  origin === "backend" ? "connected" : "offline fallback"
+                }`
+          }
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -396,7 +401,7 @@ export function AppShell() {
         <span>no infrastructure changes</span>
         <span>·</span>
         <span>no model call made in this view</span>
-        <span className="ml-auto mono">{API_BASE}</span>
+        <span className="ml-auto mono">{STATIC_SITE ? "static demo" : API_BASE}</span>
         <span>·</span>
         <span>
           {mode === "recorded"

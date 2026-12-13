@@ -157,8 +157,8 @@ export function Sidebar({
           <span>
             {selectedSources.length}/{sources.length} selected
           </span>
-          <span title="Local estimate from source text, not a provider token count">
-            ~{formatTokens(selectedTokens)} / {formatTokens(totalTokens)} tok
+          <span title="Local estimate of the raw file text. The prompt adds a header and line numbers to every source, so the model receives more tokens than this; the top bar shows that total.">
+            ~{formatTokens(selectedTokens)} / {formatTokens(totalTokens)} raw text tok
           </span>
         </div>
         <ul className="mt-2 space-y-0.5">

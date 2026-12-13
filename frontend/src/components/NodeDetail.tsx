@@ -35,6 +35,7 @@ export function NodeDetail({
   onSelectNode,
   onWhatIf,
   onClose,
+  realGraph = false,
 }: {
   node: InfraNode | null;
   edge: SelectedEdgeInfo | null;
@@ -44,6 +45,7 @@ export function NodeDetail({
   onSelectNode: (nodeId: string) => void;
   onWhatIf: (nodeId: string) => void;
   onClose: () => void;
+  realGraph?: boolean;
 }) {
   const nodeById = new Map(analysis.nodes.map((item) => [item.id, item]));
 
@@ -218,7 +220,11 @@ export function NodeDetail({
                 not by itself prove that a service becomes unavailable.
               </p>
               <div className="flex flex-wrap gap-1">
-                <MockTag label="FIXTURE GRAPH" />
+                {realGraph ? (
+                  <span className="chip border-border-strong text-faint">parsed from sources</span>
+                ) : (
+                  <MockTag label="FIXTURE GRAPH" />
+                )}
                 <span className="chip border-border-strong text-faint">
                   {node.attributes.siteName ? String(node.attributes.siteName) : "unassigned site"}
                 </span>

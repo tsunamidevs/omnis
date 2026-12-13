@@ -43,6 +43,7 @@ export function WhatIfView({
   onRootChange,
   onSelectNode,
   onOpenEvidence,
+  realGraph = false,
 }: {
   analysis: AnalysisResult;
   sources: SourceDocument[];
@@ -50,6 +51,7 @@ export function WhatIfView({
   onRootChange: (nodeId: string) => void;
   onSelectNode: (nodeId: string) => void;
   onOpenEvidence: (ref: SourceRef) => void;
+  realGraph?: boolean;
 }) {
   const [pickerQuery, setPickerQuery] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -110,7 +112,11 @@ export function WhatIfView({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2 className="text-xs font-semibold text-fg">What-if impact</h2>
           <span className="chip border-border-strong text-faint">deterministic graph estimate</span>
-          <MockTag label="FIXTURE GRAPH" />
+          {realGraph ? (
+            <span className="chip border-border-strong text-faint">parsed from sources</span>
+          ) : (
+            <MockTag label="FIXTURE GRAPH" />
+          )}
           <span className="ml-auto text-2xs text-faint">
             No changes are applied to any infrastructure.
           </span>

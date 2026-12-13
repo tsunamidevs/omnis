@@ -45,6 +45,7 @@ export function GraphView({
   onSelectNode,
   onOpenEvidence,
   onWhatIf,
+  realGraph = false,
 }: {
   analysis: AnalysisResult;
   findings: Finding[];
@@ -54,6 +55,7 @@ export function GraphView({
   onSelectNode: (nodeId: string | null) => void;
   onOpenEvidence: (ref: SourceRef) => void;
   onWhatIf: (nodeId: string) => void;
+  realGraph?: boolean;
 }) {
   const [search, setSearch] = useState("");
   // Large real graphs start collapsed by site; the toggle still overrides it.
@@ -216,6 +218,7 @@ export function GraphView({
           onOpenEvidence={onOpenEvidence}
           onSelectNode={selectNode}
           onWhatIf={onWhatIf}
+          realGraph={realGraph}
           onClose={() => {
             setSelectedEdge(null);
             onSelectNode(null);

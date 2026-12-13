@@ -311,6 +311,7 @@ export function AppShell() {
             <main className="flex min-w-0 flex-1 flex-col">
               {view === "graph" && (
                 <GraphView
+                  realGraph={mode === "recorded" && recorded !== null}
                   analysis={bundle.analysis}
                   findings={bundle.analysis.findings}
                   sources={bundle.sources}
@@ -347,6 +348,7 @@ export function AppShell() {
                 ))}
               {view === "whatif" && (
                 <WhatIfView
+                  realGraph={mode === "recorded" && recorded !== null}
                   analysis={bundle.analysis}
                   sources={bundle.sources}
                   rootNodeId={impactRootId}

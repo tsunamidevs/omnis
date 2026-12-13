@@ -4,6 +4,7 @@ import Page from "../app/page";
 
 vi.mock("../lib/api", () => ({
   API_BASE: "http://127.0.0.1:8000",
+  STATIC_SITE: false,
   loadWorkspaceBundle: vi.fn(async () => {
     const { loadFixtureBundle } = await import("../lib/mock");
     const { recordedBundleRaw } = await import("./recorded-bundle");

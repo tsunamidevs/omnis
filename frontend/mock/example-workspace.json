@@ -11,7 +11,7 @@
       "label": "Baseline · 2026-12-10",
       "createdAt": "2026-12-10T18:00:00Z",
       "sourceCount": 8,
-      "estimatedTokens": 3120,
+      "estimatedTokens": 780,
       "note": "Before the storage maintenance window."
     },
     {
@@ -36,8 +36,8 @@
     "modelId": "subq-savant-1.4",
     "contextLimit": 4000000,
     "estimatedTokens": 3760,
-    "providerReportedInputTokens": 3482,
-    "providerReportedOutputTokens": 912,
+    "providerReportedInputTokens": 812,
+    "providerReportedOutputTokens": 214,
     "providerReportedOrigin": "fixture",
     "note": "Small demo snapshot. Provider-reported values come from a bundled fixture, not a live response."
   },
